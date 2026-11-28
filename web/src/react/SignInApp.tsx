@@ -8,6 +8,11 @@ import { ThingyFace } from './components/ThingyFace.tsx';
 
 type SecondaryAction = '' | 'subscribe' | 'resend';
 
+// What a Turnstile refusal says on every site (Jamie, 2026-11-28). The
+// Librarian sends it as the 403's error; this is the stand-in if it does not.
+const TURNSTILE_REFUSED =
+  'We couldn’t confirm you’re not a bot. Reload the page and try again, or email jamie@thingelstad.com.';
+
 export function SignInApp({
   initialLoginToken = '',
   initialEmail = ''
@@ -153,16 +158,21 @@ export function SignInApp({
         setMessageKind('notice');
       }
     } catch (error) {
-      const refused =
-        error instanceof Error &&
-        error.status === 403 &&
-        (error.data as { status?: string } | undefined)?.status === 'turnstile_failed';
+      const refusal =
+        error instanceof Error && error.status === 403
+          ? (error.data as { status?: string; error?: string } | undefined)
+          : undefined;
+      const refused = refusal?.status === 'turnstile_failed';
       if (refused) turnstile.reset();
       // A firewalled address is recorded for Jamie's review, not an error.
       const underReview =
         error instanceof Error && (error.data as { under_review?: boolean } | undefined)?.under_review === true;
       trackEvent('librarian.signin_request', refused ? 'turnstile_failed' : underReview ? 'under_review' : 'error');
-      setMessage(errorMessage(error, 'Sign-in is unavailable right now.'));
+      // A refusal shows the sentence alone, as the other sites do: no request
+      // reference after it.
+      setMessage(
+        refused ? refusal?.error || TURNSTILE_REFUSED : errorMessage(error, 'Sign-in is unavailable right now.')
+      );
       setMessageKind(underReview ? 'notice' : 'error');
     } finally {
       setBusy(false);
