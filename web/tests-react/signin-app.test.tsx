@@ -136,17 +136,38 @@ test('without a token the request still goes, with no token field', async () => 
   expect(postJson.mock.calls[0][1]).not.toHaveProperty('turnstile_token');
 });
 
-test('a Turnstile refusal shows the reason and resets the widget', async () => {
-  const user = userEvent.setup();
-  const refusal = new Error('We couldn’t confirm this request came from a person.');
+const NOT_A_BOT =
+  'We couldn’t confirm you’re not a bot. Reload the page and try again, or email jamie@thingelstad.com.';
+
+// The Librarian's refusal as postJson throws it: data.error as the message,
+// with the response's request id after it.
+function turnstileRefusal(data: Record<string, unknown>) {
+  const refusal = new Error(`${String(data.error || 'Request failed (403)')} Reference: req-1`);
   refusal.status = 403;
-  refusal.data = { status: 'turnstile_failed' };
-  postJson.mockRejectedValueOnce(refusal);
+  refusal.requestId = 'req-1';
+  refusal.data = { status: 'turnstile_failed', ...data };
+  return refusal;
+}
+
+test('a Turnstile refusal shows the sentence, alone, and resets the widget', async () => {
+  const user = userEvent.setup();
+  postJson.mockRejectedValueOnce(turnstileRefusal({ error: NOT_A_BOT }));
   render(<SignInApp />);
   await user.type(screen.getByLabelText('Email address'), 'reader@example.com');
   await user.click(screen.getByRole('button', { name: 'Email Me a Code' }));
-  await screen.findByText(/confirm this request came from a person/);
+  const text = await screen.findByText(NOT_A_BOT);
+  expect(text.closest('[data-kind]')?.getAttribute('data-kind')).toBe('error');
+  expect(screen.queryByText(/Reference:/)).toBeNull();
   expect(resetTurnstile).toHaveBeenCalledTimes(1);
+});
+
+test('a Turnstile refusal without words still shows the sentence', async () => {
+  const user = userEvent.setup();
+  postJson.mockRejectedValueOnce(turnstileRefusal({}));
+  render(<SignInApp />);
+  await user.type(screen.getByLabelText('Email address'), 'reader@example.com');
+  await user.click(screen.getByRole('button', { name: 'Email Me a Code' }));
+  await screen.findByText(NOT_A_BOT);
 });
 
 test('a firewalled address is told it is under review, as a notice', async () => {
