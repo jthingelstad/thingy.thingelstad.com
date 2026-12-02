@@ -27,7 +27,8 @@
 //   Cloudflare never retries (`FINAL_CODES`) or no token in `GIVE_UP_MS`
 //   (`solving-timeout`, or the last `error:<code>`; never while a checkbox is
 //   showing, which is the reader's to answer). What the buttons do then is the
-//   Librarian's mode for this page (`LIBRARIAN_TURNSTILE_MODE`): in `observe`,
+//   Librarian's mode for this page (asked from its `/health`, which lists
+//   `turnstile_modes`; `LIBRARIAN_TURNSTILE_MODE` until it answers): in `observe`,
 //   where nobody is refused, they come free, the sentence ends with `STILL`
 //   and the request goes without a token; in `enforce` they stay held and the
 //   sentence is an error, since that request would only be refused. A token
@@ -48,6 +49,7 @@
 // has no field for the page's reason or for how long the widget held the
 // buttons, and adding one is a contract change (see AGENTS.md).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { librarianApiUrl } from './thingy-config.ts';
 
 // Widget "thingelstad.com sign-in and subscribe"; the site key is public.
 const SITE_KEY = '0x4AAAAAAFWqGqZVkNAWfIQn';
@@ -60,11 +62,30 @@ export type TurnstileMode = 'observe' | 'enforce';
  * What the Librarian does with a sign-in request that has no good token,
  * which decides whether a check that can't run frees the buttons. It must
  * match the Librarian's mode for the `thingy` site (`TURNSTILE_MODE_THINGY`,
- * else `TURNSTILE_MODE`, else observe). The page cannot ask the Librarian
- * today, so it is set here: change it in the same change that turns enforce
- * on for Thingy.
+ * else `TURNSTILE_MODE`, else observe). The page asks the Librarian for it
+ * (`librarianTurnstileMode`), so this is only what the page goes by until the
+ * answer comes, and when it does not.
  */
 export const LIBRARIAN_TURNSTILE_MODE: TurnstileMode = 'observe';
+
+/**
+ * The Librarian's own word on its mode for Thingy: `GET /health` lists
+ * `turnstile_modes` by site. Null when it can't be read, which leaves the
+ * page on `LIBRARIAN_TURNSTILE_MODE`.
+ */
+export async function librarianTurnstileMode(): Promise<TurnstileMode | null> {
+  try {
+    const base = librarianApiUrl();
+    if (!base) return null;
+    const response = await window.fetch(`${base}/health`, { credentials: 'omit' });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { turnstile_modes?: { thingy?: unknown } } | null;
+    const mode = body?.turnstile_modes?.thingy;
+    return mode === 'enforce' || mode === 'observe' ? mode : null;
+  } catch {
+    return null;
+  }
+}
 
 /** How often the widget retries after an error (Cloudflare's default is 8 s). */
 export const RETRY_INTERVAL_MS = 2000;
@@ -144,8 +165,14 @@ export interface TurnstileHandle {
   version(): number;
 }
 
-function attachTurnstile(slot: () => HTMLElement | null, action: string, mode: TurnstileMode): TurnstileHandle {
-  const hold = mode === 'enforce';
+function attachTurnstile(
+  slot: () => HTMLElement | null,
+  action: string,
+  mode: TurnstileMode,
+  askMode?: () => Promise<TurnstileMode | null>
+): TurnstileHandle {
+  // `mode` until the Librarian says its own (`askMode`), and when it does not.
+  let hold = mode === 'enforce';
   let started = false;
   let generation = 0;
   let api: ThingyTurnstileApi | null = null;
@@ -250,12 +277,18 @@ function attachTurnstile(slot: () => HTMLElement | null, action: string, mode: T
           if (!final) arm();
           emit();
         },
+        // A checkbox that shows after the wait ran out means the check can go
+        // on: the words follow the widget, and the wait runs again for
+        // whatever comes after the checkbox.
         'before-interactive-callback': () => {
           interactive = true;
+          final = '';
+          arm();
           emit();
         },
         'after-interactive-callback': () => {
           interactive = false;
+          if (!token && !final) arm();
           emit();
         },
         'unsupported-callback': () => stop('unsupported'),
@@ -301,6 +334,14 @@ function attachTurnstile(slot: () => HTMLElement | null, action: string, mode: T
       arm();
       window.addEventListener('pageshow', onPageShow);
       emit();
+      askMode?.().then(
+        (asked) => {
+          if (mine !== generation || !asked || (asked === 'enforce') === hold) return;
+          hold = asked === 'enforce';
+          emit();
+        },
+        () => undefined
+      );
       loadTurnstile().then(
         (loadedApi) => draw(loadedApi, mine),
         (error: Error) => {
@@ -366,11 +407,15 @@ export { attachTurnstile };
  */
 export function useTurnstile(
   action: string,
-  { enabled = true, mode = LIBRARIAN_TURNSTILE_MODE }: { enabled?: boolean; mode?: TurnstileMode } = {}
+  { enabled = true, mode }: { enabled?: boolean; mode?: TurnstileMode } = {}
 ) {
   const slotRef = useRef<HTMLDivElement | null>(null);
   const handle = useRef<TurnstileHandle | null>(null);
-  if (!handle.current) handle.current = attachTurnstile(() => slotRef.current, action, mode);
+  // A mode given is the mode (tests); otherwise the Librarian is asked.
+  if (!handle.current)
+    handle.current = mode
+      ? attachTurnstile(() => slotRef.current, action, mode)
+      : attachTurnstile(() => slotRef.current, action, LIBRARIAN_TURNSTILE_MODE, librarianTurnstileMode);
   const turnstile = handle.current;
   useSyncExternalStore(turnstile.subscribe, turnstile.version);
   useEffect(() => {

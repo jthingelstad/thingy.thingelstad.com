@@ -102,6 +102,71 @@ test('a checkbox asks, and is never given up on while it shows', async () => {
   expect(turnstile.view().free).toBe(true);
 });
 
+test('a checkbox that shows after the wait ran out is asked for, not called a failure', async () => {
+  const widget = fakeWidget();
+  const { mod, turnstile } = await handle();
+  await vi.advanceTimersByTimeAsync(mod.GIVE_UP_MS);
+  expect(turnstile.view().text).toBe(mod.STUCK + mod.STILL);
+  widget.call('before-interactive-callback');
+  expect(turnstile.view()).toMatchObject({ free: false, kind: 'wait', text: mod.ASKING });
+  await vi.advanceTimersByTimeAsync(mod.GIVE_UP_MS * 10);
+  expect(turnstile.view().text).toBe(mod.ASKING);
+  widget.call('after-interactive-callback');
+  await vi.advanceTimersByTimeAsync(mod.GIVE_UP_MS);
+  // And the wait runs again once the checkbox is gone.
+  expect(turnstile.view().text).toBe(mod.STUCK + mod.STILL);
+});
+
+test('the Librarian’s own mode decides what a check that can’t run does to the buttons', async () => {
+  fakeWidget();
+  const mod = await import('../src/shared/turnstile.ts');
+  const slot = document.createElement('div');
+
+  let say: (mode: 'observe' | 'enforce' | null) => void = () => undefined;
+  const asked = vi.fn(() => new Promise<'observe' | 'enforce' | null>((resolve) => (say = resolve)));
+  const enforced = mod.attachTurnstile(() => slot, 'thingy-signin', 'observe', asked);
+  enforced.start();
+  await vi.advanceTimersByTimeAsync(mod.GIVE_UP_MS);
+  expect(asked).toHaveBeenCalledTimes(1);
+  // Until the Librarian answers the page goes by what it was given.
+  expect(enforced.view()).toMatchObject({ free: true, kind: 'wait', text: mod.STUCK + mod.STILL });
+  say('enforce');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(enforced.view()).toMatchObject({ free: false, kind: 'stop', text: mod.STUCK });
+  enforced.dispose();
+
+  // No answer, or a failed read, leaves the page as it was.
+  for (const answer of [() => Promise.resolve(null), () => Promise.reject(new Error('offline'))]) {
+    const kept = mod.attachTurnstile(() => slot, 'thingy-signin', 'observe', answer);
+    kept.start();
+    await vi.advanceTimersByTimeAsync(mod.GIVE_UP_MS);
+    expect(kept.view()).toMatchObject({ free: true, text: mod.STUCK + mod.STILL });
+    kept.dispose();
+  }
+});
+
+test('the mode is read from the Librarian’s /health, and anything else is no answer', async () => {
+  vi.doMock('../src/shared/thingy-config.ts', () => ({ librarianApiUrl: () => '/api' }));
+  const mod = await import('../src/shared/turnstile.ts');
+  const answer = (status: number, body: unknown) =>
+    vi.spyOn(window, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
+
+  const fetched = answer(200, { ok: true, turnstile_modes: { weekly: 'enforce', thingy: 'enforce', mcp: 'observe' } });
+  expect(await mod.librarianTurnstileMode()).toBe('enforce');
+  expect(fetched).toHaveBeenCalledWith('/api/health', { credentials: 'omit' });
+  answer(200, { ok: true, turnstile_modes: { thingy: 'observe' } });
+  expect(await mod.librarianTurnstileMode()).toBe('observe');
+  answer(200, { ok: true });
+  expect(await mod.librarianTurnstileMode()).toBeNull();
+  answer(200, { turnstile_modes: { thingy: 'off' } });
+  expect(await mod.librarianTurnstileMode()).toBeNull();
+  answer(503, {});
+  expect(await mod.librarianTurnstileMode()).toBeNull();
+  vi.spyOn(window, 'fetch').mockRejectedValueOnce(new Error('offline'));
+  expect(await mod.librarianTurnstileMode()).toBeNull();
+  vi.doUnmock('../src/shared/thingy-config.ts');
+});
+
 test('nothing in GIVE_UP_MS says the check did not finish; observe frees the buttons', async () => {
   fakeWidget();
   const { mod, turnstile } = await handle();

@@ -180,10 +180,12 @@ Key files:
   gives a token. A check that can't run (script blocked or empty,
   unsupported browser, a final error, nothing in 15 seconds) is said
   before any press, in words that are Jamie's call (`BLOCKED`,
-  `UNSUPPORTED`, `STUCK`). Then `LIBRARIAN_TURNSTILE_MODE` decides: in
+  `UNSUPPORTED`, `STUCK`). Then the Librarian's mode for Thingy decides: in
   `observe` (today) the buttons come free and the request goes without a
-  token; in `enforce` they stay held. It must match the Librarian's mode
-  for Thingy, which the page cannot read: change both together. A spent
+  token; in `enforce` they stay held. The page asks for it as it draws the
+  widget (`librarianTurnstileMode`: `GET /health`, `turnstile_modes.thingy`)
+  and goes by `LIBRARIAN_TURNSTILE_MODE` until the answer comes or when it
+  does not, so turning enforce on is the Librarian's change alone. A spent
   token (three uses, another address, a failed request, back/forward
   cache) resets the widget and holds the buttons until a new one.
 - `web/src/shared/`: browser-side app modules (`thingy-webmcp.ts` is the
