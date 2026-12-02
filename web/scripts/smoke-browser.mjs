@@ -49,15 +49,12 @@ async function seedSession(context) {
   }, fakeToken());
 }
 
-async function routeMockApi(page, { holdWelcome = false, memberThanks = '' } = {}) {
-  let releaseWelcome = () => {};
-  const welcomeGate = new Promise((resolve) => {
-    releaseWelcome = resolve;
-  });
-  if (!holdWelcome) releaseWelcome();
-  // Cloudflare's real Turnstile script refuses localhost (the widget lists
-  // only the thingelstad.com hosts); a stand-in hands out a fixed token a
-  // moment after the form draws it, and keeps the options it was drawn with.
+// Cloudflare's real Turnstile script refuses localhost (the widget lists
+// only the thingelstad.com hosts); a stand-in hands out a fixed token a
+// moment after the form draws it, and keeps the options it was drawn with.
+// Every page that shows the sign-in form needs it: the form asks for the
+// widget as soon as it is drawn, not on the first press.
+async function routeTurnstile(page) {
   await page.route(/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/, (route) =>
     route.fulfill({
       contentType: 'text/javascript',
@@ -73,6 +70,15 @@ async function routeMockApi(page, { holdWelcome = false, memberThanks = '' } = {
       setTimeout(() => window.thingyTurnstileLoaded(), 0);`
     })
   );
+}
+
+async function routeMockApi(page, { holdWelcome = false, memberThanks = '' } = {}) {
+  let releaseWelcome = () => {};
+  const welcomeGate = new Promise((resolve) => {
+    releaseWelcome = resolve;
+  });
+  if (!holdWelcome) releaseWelcome();
+  await routeTurnstile(page);
   await page.route(`${apiHost}/auth`, async (route) => {
     await route.fulfill({
       contentType: 'application/json',
@@ -380,6 +386,7 @@ async function checkSignInRedirect(browser) {
   const page = await context.newPage();
   const failures = collectUiFailures(page);
   const fontHosts = watchFontHosts(page);
+  await routeTurnstile(page);
   await page.goto(
     `${baseUrl}/chat/?email=thingy%40thingelstad.com&prompt=What%20about%20RSS%3F&from=https%3A%2F%2Fweekly.thingelstad.com%2Farchive%2F123%2F&corpus=blog`
   );
