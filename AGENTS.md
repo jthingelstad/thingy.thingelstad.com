@@ -171,6 +171,21 @@ Key files:
   `ShareApp.tsx`, `thingy-runtime.ts` - the contract-4.x
   ChatModelAdapter plus history/feedback adapters). One Vite pass builds
   everything (`vite.config.ts`, helpers in `vite.shared-config.ts`).
+- Sign-in's Cloudflare Turnstile (`web/src/shared/turnstile.ts`, the
+  Librarian checks the token on `check`, `subscribe` and
+  `resend_confirmation`): since 2026-12-02 it follows Cloudflare's guide
+  for a sign-in form, as Road Sign Math does. The widget (managed, action
+  `thingy-signin`) is always shown, drawn with the form; the buttons that
+  send mail are held, with "Checking your browser…" under it, until it
+  gives a token. A check that can't run (script blocked or empty,
+  unsupported browser, a final error, nothing in 15 seconds) is said
+  before any press, in words that are Jamie's call (`BLOCKED`,
+  `UNSUPPORTED`, `STUCK`). Then `LIBRARIAN_TURNSTILE_MODE` decides: in
+  `observe` (today) the buttons come free and the request goes without a
+  token; in `enforce` they stay held. It must match the Librarian's mode
+  for Thingy, which the page cannot read: change both together. A spent
+  token (three uses, another address, a failed request, back/forward
+  cache) resets the widget and holds the buttons until a new one.
 - `web/src/shared/`: browser-side app modules (`thingy-webmcp.ts` is the
   WebMCP registration module; kill switch `window.ThingyConfig.webmcp`).
 - `web/src/styles/`: `app.css` is the SPA's single style entry - it

@@ -56,13 +56,19 @@ async function routeMockApi(page, { holdWelcome = false, memberThanks = '' } = {
   });
   if (!holdWelcome) releaseWelcome();
   // Cloudflare's real Turnstile script refuses localhost (the widget lists
-  // only the thingelstad.com hosts); a stand-in hands out a fixed token.
+  // only the thingelstad.com hosts); a stand-in hands out a fixed token a
+  // moment after the form draws it, and keeps the options it was drawn with.
   await page.route(/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/, (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: `window.turnstile = {
-        render: (el, opts) => { setTimeout(() => opts.callback('smoke-turnstile-token'), 10); return 'smoke'; },
-        reset: () => {}
+        render: (el, opts) => {
+          window.smokeTurnstileOptions = { appearance: opts.appearance, size: opts.size, action: opts.action };
+          setTimeout(() => opts.callback('smoke-turnstile-token'), 10);
+          return 'smoke';
+        },
+        reset: () => {},
+        remove: () => {}
       };
       setTimeout(() => window.thingyTurnstileLoaded(), 0);`
     })
@@ -774,6 +780,14 @@ async function checkSessionRecovery(browser, browserName) {
     });
   });
   await page.goto(`${baseUrl}/signin/`);
+  // The widget is drawn with the form, always shown, and the button waits
+  // for its token (Playwright's click waits for the button to come free).
+  await page.waitForFunction(() => window.smokeTurnstileOptions);
+  assert.deepEqual(
+    await page.evaluate(() => window.smokeTurnstileOptions),
+    { appearance: 'always', size: 'flexible', action: 'thingy-signin' },
+    'the sign-in widget is always shown'
+  );
   await page.getByLabel('Email address').fill('thingy@thingelstad.com');
   await page.getByRole('button', { name: 'Email Me a Code' }).click();
   await page.getByLabel('Sign-in code').fill('123456');

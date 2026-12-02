@@ -64,6 +64,7 @@ interface Window {
 interface ThingyTurnstileApi {
   render(container: HTMLElement, options: Record<string, unknown>): string;
   reset(widgetId: string): void;
+  remove?(widgetId: string): void;
 }
 
 interface ThingySpeechRecognitionEvent extends Event {
