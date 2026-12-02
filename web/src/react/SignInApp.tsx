@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import * as session from '../shared/thingy-session.ts';
 import { errorMessage } from '../shared/thingy-errors.ts';
 import { runningStandalone, trackEvent } from '../shared/thingy-analytics.ts';
 import { thingyStill } from '../shared/thingy-stills.ts';
-import { useTurnstile } from '../shared/turnstile.ts';
+import { LIBRARIAN_TURNSTILE_MODE, useTurnstile, type TurnstileMode, type TurnstileView } from '../shared/turnstile.ts';
 import { ThingyFace } from './components/ThingyFace.tsx';
 
 type SecondaryAction = '' | 'subscribe' | 'resend';
@@ -15,10 +15,13 @@ const TURNSTILE_REFUSED =
 
 export function SignInApp({
   initialLoginToken = '',
-  initialEmail = ''
+  initialEmail = '',
+  turnstileMode = LIBRARIAN_TURNSTILE_MODE
 }: {
   initialLoginToken?: string;
   initialEmail?: string;
+  /** What the Librarian does with a request that has no good token (tests set enforce). */
+  turnstileMode?: TurnstileMode;
 }) {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const loginToken = initialLoginToken;
@@ -33,7 +36,16 @@ export function SignInApp({
   // Installed app: the emailed magic link opens the browser's separate
   // cookie jar, so the code is the path that signs THIS context in.
   const standalone = useMemo(() => runningStandalone(), []);
-  const { slotRef, turnstile } = useTurnstile('thingy-signin');
+  // The widget is drawn with the form, but not on a magic-link landing or an
+  // already-signed-in visit, which leave the page; a failed link draws it.
+  const [checkWanted, setCheckWanted] = useState(() => !loginToken && !session.sessionActive());
+  const {
+    slotRef,
+    turnstile,
+    view: check
+  } = useTurnstile('thingy-signin', { enabled: checkWanted, mode: turnstileMode });
+  // One press, one request, even before React draws the busy button.
+  const sending = useRef(false);
 
   function destinationPath() {
     if (!returnTo || returnTo === '/signin/' || returnTo.startsWith('/signin/?')) return '/chat/';
@@ -89,6 +101,7 @@ export function SignInApp({
         setMessage(errorMessage(error, 'That sign-in link did not work.'));
         setMessageKind('error');
         session.clearAuth();
+        setCheckWanted(true);
       } finally {
         setBusy(false);
       }
@@ -105,12 +118,16 @@ export function SignInApp({
       setMessageKind('error');
       return;
     }
+    // The buttons follow the widget; a press while it holds them sends nothing.
+    if (sending.current) return;
+    const turnstileToken = turnstile.take(address);
+    if (turnstileToken === null) return;
+    sending.current = true;
     setBusy(true);
     setSecondary('');
     setMessage(action === 'subscribe' ? 'Adding you to The Weekly Thing...' : 'Checking the subscriber list...');
     setMessageKind('pending');
     try {
-      const turnstileToken = await turnstile.tokenFor(address);
       const data = await session.postJson(
         '/auth',
         {
@@ -163,7 +180,9 @@ export function SignInApp({
           ? (error.data as { status?: string; error?: string } | undefined)
           : undefined;
       const refused = refusal?.status === 'turnstile_failed';
-      if (refused) turnstile.reset();
+      // The token went with a request that failed: it may be spent, so the
+      // widget makes a new one and the buttons wait for it.
+      if (turnstileToken) turnstile.reset();
       // A firewalled address is recorded for Jamie's review, not an error.
       const underReview =
         error instanceof Error && (error.data as { under_review?: boolean } | undefined)?.under_review === true;
@@ -175,6 +194,7 @@ export function SignInApp({
       );
       setMessageKind(underReview ? 'notice' : 'error');
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -287,17 +307,21 @@ export function SignInApp({
                   required
                   placeholder="you@example.com"
                   value={email}
-                  onFocus={() => turnstile.warm()}
                   onChange={(event) => {
-                    turnstile.warm();
+                    turnstile.fit(session.normalizeEmail(event.currentTarget.value));
                     setEmail(event.currentTarget.value);
                   }}
                 />
-                <button type="submit" className="thingy-btn thingy-btn-primary min-h-[52px] shrink-0" disabled={busy}>
+                <button
+                  type="submit"
+                  className="thingy-btn thingy-btn-primary min-h-[52px] shrink-0"
+                  disabled={busy || !check.free}
+                >
                   Email Me a Code
                 </button>
               </div>
-              <div ref={slotRef} />
+              <div className={check.shown ? 'thingy-turnstile min-h-[65px]' : 'thingy-turnstile'} ref={slotRef} />
+              <TurnstileNote view={check} />
             </form>
             <div className="empty:sr-only" data-kind={messageKind} aria-live="polite">
               {message ? <SignInStatus kind={messageKind} text={message} /> : null}
@@ -340,7 +364,7 @@ export function SignInApp({
                 <button
                   type="button"
                   className="thingy-btn thingy-btn-secondary"
-                  disabled={busy}
+                  disabled={busy || !check.free}
                   onClick={() => void requestMagicLink('subscribe')}
                 >
                   Add Me to The Weekly Thing
@@ -350,7 +374,7 @@ export function SignInApp({
                 <button
                   type="button"
                   className="thingy-btn thingy-btn-secondary"
-                  disabled={busy}
+                  disabled={busy || !check.free}
                   onClick={() => void requestMagicLink('resend_confirmation')}
                 >
                   Resend Confirmation
@@ -361,6 +385,20 @@ export function SignInApp({
         </div>
       </div>
     </main>
+  );
+}
+
+// The words under the widget: quiet while it works, asks, or (in observe)
+// could not run; the error's look when the Librarian would refuse the request
+// and the buttons stay held.
+function TurnstileNote({ view }: { view: TurnstileView }) {
+  return (
+    <div className="empty:sr-only" data-turnstile-note={view.kind} aria-live="polite">
+      {view.kind === 'stop' ? <SignInStatus kind="error" text={view.text} /> : null}
+      {view.kind === 'wait' ? (
+        <p className="text-[15px] leading-normal font-semibold text-ink-soft">{view.text}</p>
+      ) : null}
+    </div>
   );
 }
 
