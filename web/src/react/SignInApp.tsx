@@ -3,7 +3,7 @@ import * as session from '../shared/thingy-session.ts';
 import { errorMessage } from '../shared/thingy-errors.ts';
 import { runningStandalone, trackEvent } from '../shared/thingy-analytics.ts';
 import { thingyStill } from '../shared/thingy-stills.ts';
-import { LIBRARIAN_TURNSTILE_MODE, useTurnstile, type TurnstileMode, type TurnstileView } from '../shared/turnstile.ts';
+import { useTurnstile, type TurnstileMode, type TurnstileView } from '../shared/turnstile.ts';
 import { ThingyFace } from './components/ThingyFace.tsx';
 
 type SecondaryAction = '' | 'subscribe' | 'resend';
@@ -16,11 +16,11 @@ const TURNSTILE_REFUSED =
 export function SignInApp({
   initialLoginToken = '',
   initialEmail = '',
-  turnstileMode = LIBRARIAN_TURNSTILE_MODE
+  turnstileMode
 }: {
   initialLoginToken?: string;
   initialEmail?: string;
-  /** What the Librarian does with a request that has no good token (tests set enforce). */
+  /** What the Librarian does with a request that has no good token; left out, the page asks it. */
   turnstileMode?: TurnstileMode;
 }) {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);

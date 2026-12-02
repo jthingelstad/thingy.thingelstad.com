@@ -53,7 +53,8 @@ async function seedSession(context) {
 // only the thingelstad.com hosts); a stand-in hands out a fixed token a
 // moment after the form draws it, and keeps the options it was drawn with.
 // Every page that shows the sign-in form needs it: the form asks for the
-// widget as soon as it is drawn, not on the first press.
+// widget as soon as it is drawn, not on the first press. The Librarian's
+// /health, which the form reads its Turnstile mode from, is stood in here too.
 async function routeTurnstile(page) {
   await page.route(/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/, (route) =>
     route.fulfill({
@@ -68,6 +69,13 @@ async function routeTurnstile(page) {
         remove: () => {}
       };
       setTimeout(() => window.thingyTurnstileLoaded(), 0);`
+    })
+  );
+  // The form asks the Librarian for its Turnstile mode as it draws the widget.
+  await page.route(`${apiHost}/health`, (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, turnstile_modes: { weekly: 'enforce', thingy: 'observe', mcp: 'observe' } })
     })
   );
 }
