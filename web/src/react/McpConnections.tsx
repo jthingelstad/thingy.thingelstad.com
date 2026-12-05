@@ -110,7 +110,7 @@ export function McpConnectionsSection({
       <div className="grid gap-1">
         <h3 className="font-heading text-[20px] font-extrabold">MCP connections</h3>
         <p className={COPY}>
-          Apps you have signed in to the Librarian MCP server. Each one searches the archive as you.
+          Apps you have signed in to the thingelstad.com MCP. Each one searches the archive as you.
         </p>
       </div>
       {loading ? <p className="text-[17px] text-ink">Loading connections...</p> : null}

@@ -60,7 +60,7 @@ sign-in, account, and the public shared-conversation page (`/c/<token>`,
 one shell for every token; the CloudFront function rewrites the path and the
 page fetches `/api/share/<token>`), plus two static content pages: `/about/` (what
 Thingy is, the archive inventory, architecture, and the AGENT-TEAM) and
-`/connect/` (how to add the Librarian MCP server to Claude, ChatGPT, Claude
+`/connect/` (how to add the thingelstad.com MCP, the Librarian's MCP server, to Claude, ChatGPT, Claude
 Code, or any MCP client), with the technical MCP reference beneath it at
 `/connect/reference/`. The app handles auth UI, streams `/chat` SSE from
 the Librarian Lambda, renders citations and inline photo thumbnails,

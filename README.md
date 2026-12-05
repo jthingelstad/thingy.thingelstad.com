@@ -8,7 +8,7 @@ Surfaces: the chat app (`/chat/`), sign-in (`/signin/`), the live
 shared-conversation pages (`/c/<token>` - a share link mounts the real
 thread so visitors can ask follow-ups in place), and two static
 content pages - `/about/` (what Thingy is, the archive inventory, and how it
-works) and `/connect/` (adding the Librarian MCP server at
+works) and `/connect/` (adding the thingelstad.com MCP at
 `librarian.thingelstad.com/mcp` to Claude, ChatGPT, Claude Code, or any MCP
 client), with a technical reference for every MCP tool at
 `/connect/reference/`. While signed in, the chat page also registers the archive tools
@@ -197,7 +197,7 @@ the vendored artifact, and the generated client; the scheduled drift workflow
 gate runs `contract:generate:check` inside `npm run verify` before building. The Librarian's
 contract test also verifies its generated checksum.
 
-### Librarian MCP surface
+### The thingelstad.com MCP surface
 
 `librarian-thing` also exports its MCP surface (`apps/librarian/contracts/mcp-surface.json`
 plus `.sha256`): the tools exactly as `tools/list` declares them, which doors offer each,
