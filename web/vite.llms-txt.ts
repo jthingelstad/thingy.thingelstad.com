@@ -93,7 +93,7 @@ export function renderLlmsTxt(stats: ArchiveStats, surface: McpSurface): string 
     `- [Connect your AI](${SITE_URL}/connect/): add the archive to Claude, ChatGPT, Claude Code or any MCP client`
   );
   lines.push(
-    `- [Librarian MCP reference](${REFERENCE_URL}): every tool with its parameters and results, OAuth 2.1, budgets and protocol conventions`
+    `- [thingelstad.com MCP reference](${REFERENCE_URL}): every tool with its parameters and results, OAuth 2.1, budgets and protocol conventions`
   );
   lines.push('');
 
