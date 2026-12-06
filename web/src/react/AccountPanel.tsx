@@ -287,7 +287,7 @@ function UsageMeters({ meters }: { meters: ReturnType<typeof usageMeters> }) {
             <span>{meter.label}</span>
             <span>{meter.value}</span>
           </div>
-          <div className={`thingy-meter${meter.kind === 'mcp' ? ' thingy-meter-mcp' : ''}`}>
+          <div className="thingy-meter">
             <span style={{ width: `${meter.percent}%` }} />
           </div>
         </div>

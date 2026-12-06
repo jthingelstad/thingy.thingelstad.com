@@ -88,9 +88,6 @@ export function formatDailyQuota(accountOverview: LibrarianAccountOverview = {})
   if (!max) return '';
   const parts = [`${formatCount(used)} of ${formatCount(max)} chat turns`];
   if (tokens > 0) parts.push(formatTokensUsed(tokens));
-  const mcpUsed = Number(quota.mcp_used || 0);
-  const mcpMax = Number(quota.mcp_max || 0);
-  if (mcpUsed > 0 && mcpMax > 0) parts.push(`${formatCount(mcpUsed)} of ${formatCount(mcpMax)} MCP tool calls`);
   return `${parts.join(' · ')} used today. Resets at midnight UTC.`;
 }
 
@@ -100,14 +97,15 @@ export interface UsageMeter {
   value: string;
   /** Fill, 0-100. */
   percent: number;
-  kind: 'chat' | 'mcp';
+  kind: 'chat';
 }
 
 /**
  * The meters under Today's usage. They repeat the sentence for the eye
  * (the dialog marks them aria-hidden), so they show exactly what the
  * sentence says and nothing more: no meters for the owner's unlimited
- * account, and the MCP meter only when the sentence names MCP calls.
+ * account. (The MCP meter left with the Librarian's own MCP, retired
+ * 2026-12-06; the thingelstad.com MCP keeps its own usage.)
  */
 export function usageMeters(accountOverview: LibrarianAccountOverview = {}): UsageMeter[] {
   const quota = accountOverview.quota;
@@ -123,9 +121,6 @@ export function usageMeters(accountOverview: LibrarianAccountOverview = {}): Usa
   const max = Number(quota.chat_max || 0);
   if (!max) return [];
   meters.push(meter('chat', 'Chat turns', used, max));
-  const mcpUsed = Number(quota.mcp_used || 0);
-  const mcpMax = Number(quota.mcp_max || 0);
-  if (mcpUsed > 0 && mcpMax > 0) meters.push(meter('mcp', 'MCP tool calls', mcpUsed, mcpMax));
   return meters;
 }
 
