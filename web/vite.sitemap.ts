@@ -1,7 +1,6 @@
 // Build-time /sitemap.xml. Each page's <lastmod> is the date its content
 // last really changed: the newest commit that touched any file the page is
-// made from (its HTML, the archive counts, and for the MCP reference the
-// vendored surface and its renderer). Never the build time: Google ignores
+// made from (its HTML and the archive counts). Never the build time: Google ignores
 // lastmod on a site where it is always "now". contracts/sites.json is left
 // out on purpose: it feeds only the sites strip and footer chrome every
 // page shares, and most of its syncs change nothing a page shows (Things 4
@@ -26,14 +25,7 @@ export interface SitemapPage {
 
 export const SITEMAP_PAGES: SitemapPage[] = [
   { path: '/', changefreq: 'weekly', priority: '1.0', sources: ['index.html', ARCHIVE_STATS] },
-  { path: '/about/', changefreq: 'monthly', priority: '0.8', sources: ['about/index.html', ARCHIVE_STATS] },
-  { path: '/connect/', changefreq: 'monthly', priority: '0.8', sources: ['connect/index.html', ARCHIVE_STATS] },
-  {
-    path: '/connect/reference/',
-    changefreq: 'weekly',
-    priority: '0.7',
-    sources: ['connect/reference/index.html', 'contracts/mcp-surface.json', 'vite.mcp-reference.ts']
-  }
+  { path: '/about/', changefreq: 'monthly', priority: '0.8', sources: ['about/index.html', ARCHIVE_STATS] }
 ];
 
 function git(root: string, args: string[]): string {

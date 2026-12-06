@@ -131,7 +131,7 @@ Resources:
       Name: thingy-web-request-router
       AutoPublish: true
       FunctionConfig:
-        Comment: Strip the /api prefix for the Librarian origins and resolve directory and extensionless URLs to index.html
+        Comment: Strip the /api prefix for the Librarian origins, send the retired connect pages to mcp.thingelstad.com and resolve directory and extensionless URLs to index.html
         Runtime: cloudfront-js-2.0
       FunctionCode: |
         function handler(event) {
@@ -140,6 +140,18 @@ Resources:
           if (uri.indexOf('/api/') === 0) {
             request.uri = uri.slice(4) || '/';
             return request;
+          }
+          if (uri === '/connect' || uri.indexOf('/connect/') === 0) {
+            // The thingelstad.com MCP moved to its own home on 2026-12-06:
+            // Connect went to its /connect/ and the reference to its /tools/.
+            var page = uri.indexOf('/connect/reference') === 0 ? 'tools' : 'connect';
+            return {
+              statusCode: 301,
+              statusDescription: 'Moved Permanently',
+              headers: {
+                location: { value: 'https://mcp.thingelstad.com/' + page + '/?ref=thingy-connect' }
+              }
+            };
           }
           if (uri.indexOf('/c/') === 0) {
             // Shared-conversation permalinks: every /c/<token> serves the one

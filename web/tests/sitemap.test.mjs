@@ -45,10 +45,10 @@ test('lastmod is the last commit touching the page sources', () => {
   }
 });
 
-test('the sitemap lists the four indexable pages and is built, not static', () => {
+test('the sitemap lists the two indexable pages and is built, not static', () => {
   assert.deepEqual(
     SITEMAP_PAGES.map((page) => page.path),
-    ['/', '/about/', '/connect/', '/connect/reference/']
+    ['/', '/about/']
   );
   assert.ok(!existsSync(new URL('../public/sitemap.xml', import.meta.url)));
   assert.equal(sitemapPlugin(webRoot).name, 'thingy-sitemap');

@@ -257,11 +257,6 @@
   background-image: repeating-linear-gradient(180deg, transparent 0 23px, var(--thingy-ruled) 23px 24px);
 }
 
-/* The request log: one toy-cream list, entries split by dashed rules. */
-.thingy-mcp-log-list > li + li {
-  border-top: 2px dashed var(--thingy-rule);
-}
-
 /* A select that wears the input look with its own chevron. */
 .thingy-select {
   appearance: none;

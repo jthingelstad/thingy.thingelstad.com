@@ -1,15 +1,15 @@
 // Build-time /llms.txt: the site for agents and LLMs, in the llms.txt
-// format (https://llmstxt.org). Counts come from content/archive-stats.json
-// and the MCP tools, prompts and resources from the vendored surface
-// (contracts/mcp-surface.json), so the file can never name a tool the
-// server does not declare or a count the pages do not show.
+// format (https://llmstxt.org). Counts come from content/archive-stats.json,
+// so the file can never quote a count the pages do not show. The
+// thingelstad.com MCP has its own home since 2026-12-06 (mcp.thingelstad.com,
+// the `mcp` entry in contracts/sites.json), which publishes its own llms.txt
+// and tool list; this file points there and names no tools of its own.
 
 import type { Plugin } from 'vite';
-import { loadMcpSurface, type McpSurface } from './vite.mcp-reference.ts';
-import { formatStat, loadArchiveStats, type ArchiveStats } from './vite.page-data.ts';
+import { formatStat, loadArchiveStats, loadSites, type ArchiveStats, type Site } from './vite.page-data.ts';
 
 const SITE_URL = 'https://thingy.thingelstad.com';
-const REFERENCE_URL = `${SITE_URL}/connect/reference/`;
+const MCP_SITE_ID = 'mcp';
 
 function stat(stats: ArchiveStats, path: string): string {
   let value: unknown = stats;
@@ -18,18 +18,6 @@ function stat(stats: ArchiveStats, path: string): string {
   }
   if (typeof value !== 'number') throw new Error(`archive-stats.json has no number at ${path}`);
   return formatStat(path, value);
-}
-
-function oneLine(text: string): string {
-  return text.replace(/\s+/g, ' ').trim();
-}
-
-// The first sentence of a description; the reference page has the rest.
-// Sentences here often start with a lowercase parameter name ("format
-// outline gives..."), so any stop before a space ends one, except e.g./i.e.
-export function firstSentence(text: string): string {
-  const match = /^(.+?(?<!\be\.g|\bi\.e)[.!?])(?=\s|$)/s.exec(text.trim());
-  return (match ? match[1] : text.trim()).replace(/\s+/g, ' ');
 }
 
 // The shape the llms.txt reference parser (the llms-txt package's
@@ -66,18 +54,25 @@ export function llmsTxtShapeProblems(text: string): string[] {
   return problems;
 }
 
-export function renderLlmsTxt(stats: ArchiveStats, surface: McpSurface): string {
-  const door = surface.doors.mcp;
-  const tools = surface.tools.filter((tool) => door.tools.includes(tool.name));
+export function mcpSite(sites: Site[]): Site {
+  const site = sites.find((entry) => entry.id === MCP_SITE_ID);
+  if (!site || !/^https:\/\/[^/]+\/$/.test(site.url)) {
+    throw new Error(`contracts/sites.json needs the "${MCP_SITE_ID}" site with an https origin URL`);
+  }
+  return site;
+}
+
+export function renderLlmsTxt(stats: ArchiveStats, mcp: Site): string {
+  const mcpUrl = mcp.url;
   const lines: string[] = [];
 
   lines.push('# Thingy', '');
   lines.push(
-    `> Thingy is Jamie Thingelstad's sidekick, an AI agent and the librarian for his public archive: ${stat(stats, 'blog.posts')} thingelstad.com blog posts since ${stat(stats, 'blog.since')}, ${stat(stats, 'weekly.issues')} issues of The Weekly Thing newsletter since ${stat(stats, 'weekly.since')}, and the Another Thing podcast since ${stat(stats, 'podcast.since')}. He answers questions with citations back to the original posts and issues, in chat on this site or inside your own AI through the Librarian MCP server.`,
+    `> Thingy is Jamie Thingelstad's sidekick, an AI agent and the librarian for his public archive: ${stat(stats, 'blog.posts')} thingelstad.com blog posts since ${stat(stats, 'blog.since')}, ${stat(stats, 'weekly.issues')} issues of The Weekly Thing newsletter since ${stat(stats, 'weekly.since')}, and the Another Thing podcast since ${stat(stats, 'podcast.since')}. He answers questions with citations back to the original posts and issues, in chat on this site. The same archive reaches your own AI through the ${mcp.name} (${new URL(mcpUrl).host}).`,
     ''
   );
   lines.push(
-    `The archive also carries ${stat(stats, 'links_total')} links Jamie shared, ${stat(stats, 'photos')} photos searchable by what they show, and ${stat(stats, 'currently_entries')} Currently entries (what Jamie was reading, watching and playing). It is Jamie's published writing only; nothing private is in it. Weekly Thing subscribers sign in with their email; there is no password.`,
+    `The archive also carries ${stat(stats, 'links_total')} links Jamie shared, ${stat(stats, 'photos')} photos searchable by what they show, and ${stat(stats, 'currently_entries')} Currently entries (what Jamie was reading, watching and playing). It is Jamie's published writing only; nothing private is in it. Weekly Thing subscribers sign in with their email; there is no password. The ${mcp.name} has its own sign-in and accounts, separate from Thingy's.`,
     ''
   );
 
@@ -89,56 +84,19 @@ export function renderLlmsTxt(stats: ArchiveStats, surface: McpSurface): string 
     `- [Chat](${SITE_URL}/chat/): ask Thingy about the archive; guests get a short daily preview, subscribers sign in`
   );
   lines.push(`- [About](${SITE_URL}/about/): what is in the archive and how Thingy works`);
-  lines.push(
-    `- [Connect your AI](${SITE_URL}/connect/): add the archive to Claude, ChatGPT, Claude Code or any MCP client`
-  );
-  lines.push(
-    `- [thingelstad.com MCP reference](${REFERENCE_URL}): every tool with its parameters and results, OAuth 2.1, budgets and protocol conventions`
-  );
   lines.push('');
 
-  lines.push('## MCP server', '');
-  lines.push(`- [MCP endpoint](${surface.server.endpoint}): ${surface.server.transport.split(':')[0]}`);
-  lines.push(
-    `- [Auth](${REFERENCE_URL}#oauth): ${door.auth}, issued by ${surface.oauth.issuer}. ${oneLine(surface.oauth.sign_in)}`
-  );
-  lines.push(
-    `- [Budget](${REFERENCE_URL}#quotas): ${door.daily_quota.reader} calls a day for a reader, ${door.hourly_rate_limit} an hour`
-  );
+  lines.push(`## The ${mcp.name}`, '');
+  lines.push(`- [${mcp.name}](${mcpUrl}): its own home, with its own sign-in for Weekly Thing subscribers`);
+  lines.push(`- [MCP endpoint](${mcpUrl}mcp): Streamable HTTP with OAuth 2.1`);
+  lines.push(`- [Connect](${mcpUrl}connect/): steps for Claude, ChatGPT, Claude Code, Codex and other clients`);
+  lines.push(`- [Tools](${mcpUrl}tools/): every tool, resource and prompt`);
+  lines.push(`- [llms.txt](${mcpUrl}llms.txt): the MCP's own index for agents`);
   lines.push('');
-
-  lines.push('## MCP tools', '');
-  for (const tool of tools) {
-    lines.push(
-      `- [\`${tool.name}\` (${tool.title})](${REFERENCE_URL}#tool-${tool.name}): ${firstSentence(tool.description)}`
-    );
-  }
-  lines.push('');
-
-  if (surface.prompts.length > 0) {
-    lines.push('## MCP prompts', '');
-    for (const prompt of surface.prompts) {
-      const args = prompt.arguments.map((arg) => arg.name).join(', ');
-      lines.push(
-        `- [\`${prompt.name}\`${args ? ` (${args})` : ''}](${REFERENCE_URL}#prompt-${prompt.name}): ${firstSentence(prompt.description)}`
-      );
-    }
-    lines.push('');
-  }
-
-  // The reference page lists the templates in one table, so each links to
-  // the table.
-  if (surface.resources.templates.length > 0) {
-    lines.push('## MCP resources', '');
-    for (const template of surface.resources.templates) {
-      lines.push(`- [\`${template.uriTemplate}\`](${REFERENCE_URL}#resources): ${oneLine(template.description)}`);
-    }
-    lines.push('');
-  }
 
   lines.push('## Optional', '');
   lines.push(
-    '- [librarian-thing](https://github.com/jthingelstad/librarian-thing): the open-source corpus pipeline, API and MCP server'
+    '- [librarian-thing](https://github.com/jthingelstad/librarian-thing): the open-source corpus pipeline and API behind Thingy and the MCP'
   );
   lines.push(
     '- [thingy.thingelstad.com](https://github.com/jthingelstad/thingy.thingelstad.com): the open-source source of this site'
@@ -149,10 +107,9 @@ export function renderLlmsTxt(stats: ArchiveStats, surface: McpSurface): string 
 }
 
 // Renders the file and refuses one the reference parser cannot read, so a
-// new tool description or a hand edit fails the build rather than the
-// parse.
+// hand edit fails the build rather than the parse.
 export function buildLlmsTxt(root: string): string {
-  const text = renderLlmsTxt(loadArchiveStats(root), loadMcpSurface(root));
+  const text = renderLlmsTxt(loadArchiveStats(root), mcpSite(loadSites(root)));
   const problems = llmsTxtShapeProblems(text);
   if (problems.length > 0) {
     throw new Error(`llms.txt would not parse as llms.txt:\n${problems.join('\n')}`);

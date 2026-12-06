@@ -28,7 +28,7 @@ async function json(path) {
   return response.json();
 }
 
-const sources = ['index.html', 'about', 'connect', 'public', 'src'].flatMap((name) => {
+const sources = ['index.html', 'about', 'public', 'src'].flatMap((name) => {
   const path = join(webRoot, name);
   return name.endsWith('.html') ? [path] : files(path);
 });

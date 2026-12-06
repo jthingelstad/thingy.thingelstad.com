@@ -317,7 +317,7 @@ export function ShareApp({ token = '' }: { token?: string }) {
         <nav>
           <a href="/chat/">Chat</a>
           <a href="/about/">About</a>
-          <a href="/connect/">Connect</a>
+          <a href="https://mcp.thingelstad.com/connect/?ref=thingy-nav">Connect</a>
         </nav>
       </header>
       <main className="thingy-share-shell flex h-[calc(100dvh-57px)] flex-col bg-bg font-sans text-ink">

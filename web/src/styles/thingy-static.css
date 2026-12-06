@@ -1,8 +1,8 @@
-/* Felt & Tangerine chrome for the static pages (/, /about/, /connect/,
-   /connect/reference/): the sites strip, the site header, the navy
-   footer and the toy pieces the pages share (name tag, pocket cards, ask
-   chips, icon tiles, dashed notes). Scoped under body.thingy-static so none
-   of it reaches the SPA. Semantic class names are test hooks. */
+/* Felt & Tangerine chrome for the static pages (/, /about/): the sites
+   strip, the site header, the navy footer and the toy pieces the pages
+   share (name tag, pocket cards, ask chips, icon tiles, dashed notes).
+   Scoped under body.thingy-static so none of it reaches the SPA. Semantic
+   class names are test hooks. */
 
 .thingy-static {
   display: flex;
@@ -26,8 +26,7 @@
   outline-offset: 3px;
 }
 
-/* Resets at element weight, so any class rule (and the reference's
-   .thingy-page prose) wins over them. */
+/* Resets at element weight, so any class rule wins over them. */
 :where(.thingy-static) h1,
 :where(.thingy-static) h2,
 :where(.thingy-static) h3,
@@ -777,7 +776,7 @@
   line-height: 1;
 }
 
-/* ---- Page hero (About, Connect): copy beside the art. ---- */
+/* ---- Page hero (About): copy beside the art. ---- */
 .thingy-page-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

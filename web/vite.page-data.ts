@@ -1,5 +1,4 @@
-// Build-time data for the static pages (/, /about/, /connect/,
-// /connect/reference/):
+// Build-time data for the static pages (/ and /about/):
 //
 // - The sites strip. contracts/sites.json is a vendored copy of the
 //   thingelstad.com shared/sites.json (scripts/sync-sites.mjs); the plugin
@@ -21,7 +20,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { escapeHtml } from './vite.mcp-reference.ts';
+
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
 
 export const SITES_STRIP_MARKER = '<!--sites-strip-->';
 export const OWNER_HCARD_MARKER = '<!--owner-hcard-->';

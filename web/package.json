@@ -13,8 +13,6 @@
     "contract:generate:check": "node scripts/generate-contract-client.mjs --check",
     "contract:sync": "node scripts/sync-contract.mjs",
     "contract:check": "node scripts/sync-contract.mjs --check",
-    "mcp-surface:sync": "node scripts/sync-mcp-surface.mjs",
-    "mcp-surface:check": "node scripts/sync-mcp-surface.mjs --check",
     "thingy:check": "node scripts/check-thingy.mjs",
     "sites:sync": "node scripts/sync-sites.mjs",
     "sites:check": "node scripts/sync-sites.mjs --check",

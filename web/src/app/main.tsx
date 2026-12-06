@@ -1,7 +1,7 @@
 // The Thingy app: one SPA serving /chat, /signin, and /c/<token> on
 // TanStack Router (2026-09-03; previously three separate page entries -
 // the multi-page split was a GitHub Pages artifact). The marketing pages
-// (/, /about/, /connect/) stay static HTML for SEO. All three app shells
+// (/, /about/) stay static HTML for SEO. All three app shells
 // load this module; the router owns the path.
 
 import { createRoot } from 'react-dom/client';

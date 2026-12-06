@@ -16,7 +16,6 @@ import {
 import { Icon } from './components/Icon.tsx';
 import { DialogHeader, SHEET_CONTENT, SHEET_OVERLAY, SHEET_SAFE_BOTTOM, SheetGrab } from './components/Sheet.tsx';
 import { PHONE_QUERY, useMediaQuery } from './hooks/useMediaQuery.ts';
-import { McpConnectionsSection, McpLogDialog } from './McpConnections.tsx';
 import { confirmDialog } from '../shared/stores/dialog-store.ts';
 import * as session from '../shared/thingy-session.ts';
 
@@ -84,15 +83,12 @@ function ProfileModal({
   const [accountOverview, setAccountOverview] = useState<LibrarianAccountOverview>({});
   const [busyAction, setBusyAction] = useState('');
   const [profileError, setProfileError] = useState('');
-  // Non-null while the MCP request log is open over the profile.
-  const [logConnections, setLogConnections] = useState<LibrarianMcpConnection[] | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setViewProfile(profile || {});
     setAccountOverview({});
     setProfileError('');
-    setLogConnections(null);
     void (async () => {
       setBusyAction('load');
       try {
@@ -228,7 +224,7 @@ function ProfileModal({
                   </Fragment>
                 ))}
               </dl>
-              <McpConnectionsSection disabled={Boolean(busyAction)} onOpenLog={setLogConnections} />
+              <McpPointer />
               <section
                 className="thingy-danger-zone flex flex-col items-start gap-3 rounded-[18px] border-2 border-danger bg-danger-tint px-5 pt-[18px] pb-5"
                 aria-label="Delete Thingy Profile"
@@ -252,8 +248,31 @@ function ProfileModal({
           </Dialog.Content>
         </Dialog.Overlay>
       </Dialog.Portal>
-      {logConnections ? <McpLogDialog connections={logConnections} onClose={() => setLogConnections(null)} /> : null}
     </Dialog.Root>
+  );
+}
+
+/** Where the MCP lives now. Its connections, request log and app setup
+ *  moved with it to mcp.thingelstad.com on 2026-12-06, under its own
+ *  sign-in and account, so Profile only points the way. */
+export function McpPointer() {
+  return (
+    <section
+      className="thingy-mcp-pointer flex flex-col gap-1 rounded-[18px] border-2 border-edge bg-toy px-5 pt-[18px] pb-5 max-sm:px-3.5"
+      aria-label="The thingelstad.com MCP"
+    >
+      <h3 className="font-heading text-[20px] font-extrabold">The thingelstad.com MCP</h3>
+      <p className="text-[17px] leading-[1.45] text-ink">
+        The MCP has its own home now, with its own sign-in and account. Connect your AI and manage your connections at{' '}
+        <a
+          className="font-bold text-clay-hover underline underline-offset-2"
+          href="https://mcp.thingelstad.com/?ref=thingy-profile"
+        >
+          mcp.thingelstad.com
+        </a>
+        .
+      </p>
+    </section>
   );
 }
 
