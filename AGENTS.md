@@ -492,7 +492,9 @@ Current Tinylytics usage:
   handles React-rendered elements): `home.start_chat`, `network.return`,
   `librarian.source_click` (inline WT autolinks and the source cards,
   value = `WT<N>`/`Blog`/`Podcast`/`Project`/`Saved link`, `Project` for
-  Things I've built and `Saved link` for Linking Things),
+  Things I've built and `Saved link` for Linking Things, which only
+  conversations and shares from before 2026-12-06 cite: Thingy no longer
+  reads the saved links),
   `librarian.guest_signin_click` (both
   guest banners), `librarian.share_cta`
 - programmatic events posted straight to the collector

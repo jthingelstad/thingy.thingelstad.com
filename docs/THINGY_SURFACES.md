@@ -26,7 +26,7 @@ keep of their own to reread.
 | --- | --- | --- |
 | Thingy web | Readers and Jamie | Sign-in, chat, conversations, account, feedback, and the About content page |
 | thingelstad.com MCP | Claude, ChatGPT, and other MCP clients | The archive tool registry over OAuth 2.1, with its own accounts and quotas, at mcp.thingelstad.com (its own repository) |
-| WebMCP page tools | Agents in the reader's browser | The archive-read tools (every Librarian tool but the live-web ones), registered with the browser's model context while signed in; calls proxy same-origin to the Librarian `/tools` door on their own quota pool |
+| WebMCP page tools | Agents in the reader's browser | The archive-read tools (every Librarian tool but the live-web ones, reading what the chat reads: no saved links from Linking Things), registered with the browser's model context while signed in; calls proxy same-origin to the Librarian `/tools` door on their own quota pool |
 | Librarian API | Thingy web and approved internal clients | Critical retrieval, conversation, and streaming services |
 | Source sites | Readers | Canonical published Weekly Thing and personal-site content |
 
