@@ -46,3 +46,11 @@ test("every other page resolves as before", () => {
   assert.equal(route("/llms.txt").uri, "/llms.txt");
   assert.equal(route("/connector").uri, "/connector/index.html");
 });
+
+test("every CloudFront comment in the template fits the 128-character API limit", () => {
+  const comments = [...template.matchAll(/^ {8}Comment: (.*)$/gm)].map((m) => m[1]);
+  assert.ok(comments.length > 0);
+  for (const comment of comments) {
+    assert.ok(comment.length <= 128, `${comment.length} characters: ${comment}`);
+  }
+});
