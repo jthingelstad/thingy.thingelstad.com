@@ -37,9 +37,9 @@ The repo boundary matters: because Thingy is a live client across a repo
 boundary, the Librarian API `/auth`, `/chat`, `/retrieve`, `/feedback`, and
 `/conversations` are versioned runtime contracts, not internal functions.
 (`/retrieve` is served for `wt-builder`; the Thingy web client never calls
-it. The Librarian still serves its old `/mcp` door until phase 4 of the
-thingelstad.com MCP plan retires it; the web app never calls that either.
-The thingelstad.com MCP is its own project at `mcp.thingelstad.com` since
+it. The Librarian's old `/mcp` door retired on 2026-12-06, phase 4 of the
+thingelstad.com MCP plan; the web app never called it, and Profile's
+Today's usage no longer shows an MCP meter. The thingelstad.com MCP is its own project at `mcp.thingelstad.com` since
 2026-12-06, and Thingy only links to it.) Casual schema changes break this
 repo. Version before changing.
 
@@ -365,8 +365,8 @@ Do:
   (the small screen face, `answer-mood.ts`, the illustration). Only
   `index.html`'s CSP allows `blob:` and `'wasm-unsafe-eval'`, which the component's
   textures and decoder need. `public/img/thingy.png`, the illustration, is left for
-  `og:image`, the Librarian's old MCP icon (until that door retires) and as
-  the source of the PWA icons.
+  `og:image` and as the source of the PWA icons. (It was also the
+  Librarian's old MCP icon until that door retired on 2026-12-06.)
 - Use the source colours (Weekly cobalt, Another Thing crimson `#b3123f`,
   blog clay, Things I've built green `#1d7348`) only to identify sources:
   citation chips, source cards, the home family tiles and About's source

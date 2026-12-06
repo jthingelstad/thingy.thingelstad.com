@@ -9,8 +9,10 @@ separate from Thingy's, calling the Librarian's `tools/v1` contract. Thingy
 links to it and no longer documents it: `/connect/` and `/connect/reference/`
 answer with a 301 to the MCP's `/connect/` and `/tools/`, and Profile keeps a
 short pointer in place of the MCP connections panel. The Librarian's own
-`librarian.thingelstad.com/mcp` keeps answering until its retirement (phase 4
-of the plan, `librarian-thing/docs/PLAN-2026-12-06-mcp-thingelstad-com.md`).
+`librarian.thingelstad.com/mcp` retired on 2026-12-06 (phase 4 of the plan,
+`librarian-thing/docs/PLAN-2026-12-06-mcp-thingelstad-com.md`): it answers
+with a short "moved" page and error naming the new address, and Profile's
+Today's usage counts chat turns only.
 
 His character comes from his home, [Thingy Kit](https://thingy.thingelstad.xyz/kit/)
 at thingy.thingelstad.xyz: persona, model, stills and component. This site follows

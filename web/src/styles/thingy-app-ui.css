@@ -247,10 +247,6 @@
   background: var(--thingy-tangerine);
 }
 
-.thingy-meter-mcp > span {
-  background: var(--thingy-weekly);
-}
-
 /* The "Card issued" stamp: lined index-card paper. */
 .thingy-card-stamp {
   background-color: var(--thingy-toy-cream);
