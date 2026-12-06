@@ -131,7 +131,8 @@ Resources:
       Name: thingy-web-request-router
       AutoPublish: true
       FunctionConfig:
-        Comment: Strip the /api prefix for the Librarian origins, send the retired connect pages to mcp.thingelstad.com and resolve directory and extensionless URLs to index.html
+        # CloudFront caps FunctionConfig.Comment at 128 characters (tested).
+        Comment: Strip /api for the Librarian, redirect the retired connect pages to mcp.thingelstad.com, resolve directory URLs to index.html
         Runtime: cloudfront-js-2.0
       FunctionCode: |
         function handler(event) {
