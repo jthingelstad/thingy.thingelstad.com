@@ -279,9 +279,10 @@ test('the static pages advertise the Webmention endpoint', async () => {
   }
 });
 
-// Linking Things joined the strip on 2026-10-23, but Thingy does not read it
-// yet, so it has no tile under "Thingy reads them all" until the Librarian
-// ingests it. A tile before then is Jamie's call.
+// Linking Things joined the strip on 2026-10-23, but Thingy does not read it:
+// the saved links are the thingelstad.com MCP's (Jamie, 2026-12-06: "Thingy
+// is blog, newsletter, podcast and things I've built"), so it has no tile
+// under "Thingy reads them all".
 const NOT_READ_BY_THINGY = new Set(['links']);
 
 test('the home family tiles list every sister site Thingy reads, with ?ref=thingy-family', async () => {
