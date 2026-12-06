@@ -178,8 +178,6 @@ export interface LibrarianQuotaOverview {
   unlimited?: boolean;
   chat_used?: number;
   chat_max?: number | null;
-  mcp_used?: number;
-  mcp_max?: number | null;
   turns_today?: number;
   tokens_today?: number;
   [key: string]: unknown;
@@ -202,57 +200,6 @@ export interface LibrarianAccountOverview {
   newest_conversation_at?: string;
   quota?: LibrarianQuotaOverview;
   chat_model?: LibrarianChatModel;
-  [key: string]: unknown;
-}
-
-export interface LibrarianMcpConnection {
-  id: string;
-  client_id: string;
-  client_name: string;
-  connected_at: string;
-  last_authorized_at?: string;
-  last_used_at?: string;
-  call_count?: number;
-  expires_at?: string;
-  [key: string]: unknown;
-}
-
-export interface LibrarianMcpClientSettings {
-  client_id: string;
-  client_secret?: string;
-  authorization_url: string;
-  token_url: string;
-  mcp_url: string;
-  scope: string;
-  pkce: boolean;
-  [key: string]: unknown;
-}
-
-export interface LibrarianMcpRegisteredClient {
-  client_id: string;
-  client_name: string;
-  redirect_uri: string;
-  created_at?: string;
-  expires_at?: string;
-  connection_count?: number;
-  settings: LibrarianMcpClientSettings;
-  [key: string]: unknown;
-}
-
-export interface LibrarianMcpLogEntry {
-  request_id: string;
-  created_at: string;
-  tool_name: string;
-  status: string;
-  duration_ms?: number;
-  result_chars?: number;
-  response_truncated?: boolean;
-  surface: string;
-  client_id?: string;
-  client_name?: string;
-  connection_id?: string;
-  arguments?: Record<string, unknown>;
-  server_version?: string;
   [key: string]: unknown;
 }
 
@@ -333,12 +280,12 @@ export interface LibrarianStreamBase {
   [key: string]: unknown;
 }
 
-export const LIBRARIAN_CONTRACT_SHA256 = '931ae16ecc57d4587cbe8968d60c54b5ac6d51ff23a91341a4a8111d3c7ba37a';
+export const LIBRARIAN_CONTRACT_SHA256 = '42e86ce740c56bef82c0a9fd3bf5e63285c58bf428b1dcd6f2fd0e553164cf57';
 export const LIBRARIAN_CONTRACT = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'https://thingy.thingelstad.com/contracts/librarian-api.json',
   title: 'Thingy Librarian API Contract',
-  version: '4.19.0',
+  version: '4.20.0',
   compatibility: 'breaking',
   $defs: {
     mode: {
@@ -779,19 +726,6 @@ export const LIBRARIAN_CONTRACT = {
             }
           ]
         },
-        mcp_used: {
-          type: 'number'
-        },
-        mcp_max: {
-          anyOf: [
-            {
-              type: 'number'
-            },
-            {
-              type: 'null'
-            }
-          ]
-        },
         turns_today: {
           type: 'number'
         },
@@ -848,141 +782,6 @@ export const LIBRARIAN_CONTRACT = {
           $ref: '#/$defs/chatModel'
         }
       },
-      additionalProperties: true
-    },
-    mcpConnection: {
-      type: 'object',
-      properties: {
-        id: {
-          type: 'string'
-        },
-        client_id: {
-          type: 'string'
-        },
-        client_name: {
-          type: 'string'
-        },
-        connected_at: {
-          type: 'string'
-        },
-        last_authorized_at: {
-          type: 'string'
-        },
-        last_used_at: {
-          type: 'string'
-        },
-        call_count: {
-          type: 'number'
-        },
-        expires_at: {
-          type: 'string'
-        }
-      },
-      required: ['id', 'client_id', 'client_name', 'connected_at'],
-      additionalProperties: true
-    },
-    mcpClientSettings: {
-      type: 'object',
-      properties: {
-        client_id: {
-          type: 'string'
-        },
-        client_secret: {
-          type: 'string'
-        },
-        authorization_url: {
-          type: 'string'
-        },
-        token_url: {
-          type: 'string'
-        },
-        mcp_url: {
-          type: 'string'
-        },
-        scope: {
-          type: 'string'
-        },
-        pkce: {
-          type: 'boolean'
-        }
-      },
-      required: ['client_id', 'authorization_url', 'token_url', 'mcp_url', 'scope', 'pkce'],
-      additionalProperties: true
-    },
-    mcpRegisteredClient: {
-      type: 'object',
-      properties: {
-        client_id: {
-          type: 'string'
-        },
-        client_name: {
-          type: 'string'
-        },
-        redirect_uri: {
-          type: 'string'
-        },
-        created_at: {
-          type: 'string'
-        },
-        expires_at: {
-          type: 'string'
-        },
-        connection_count: {
-          type: 'number'
-        },
-        settings: {
-          $ref: '#/$defs/mcpClientSettings'
-        }
-      },
-      required: ['client_id', 'client_name', 'redirect_uri', 'settings'],
-      additionalProperties: true
-    },
-    mcpLogEntry: {
-      type: 'object',
-      properties: {
-        request_id: {
-          type: 'string'
-        },
-        created_at: {
-          type: 'string'
-        },
-        tool_name: {
-          type: 'string'
-        },
-        status: {
-          type: 'string'
-        },
-        duration_ms: {
-          type: 'number'
-        },
-        result_chars: {
-          type: 'number'
-        },
-        response_truncated: {
-          type: 'boolean'
-        },
-        surface: {
-          type: 'string'
-        },
-        client_id: {
-          type: 'string'
-        },
-        client_name: {
-          type: 'string'
-        },
-        connection_id: {
-          type: 'string'
-        },
-        arguments: {
-          type: 'object',
-          properties: {},
-          additionalProperties: true
-        },
-        server_version: {
-          type: 'string'
-        }
-      },
-      required: ['request_id', 'created_at', 'tool_name', 'status', 'surface'],
       additionalProperties: true
     },
     apiResponse: {
@@ -1369,113 +1168,7 @@ export const LIBRARIAN_CONTRACT = {
       schema: {
         $ref: '#/$defs/apiResponse'
       },
-      actions: {
-        mcp_connections: {
-          type: 'object',
-          properties: {
-            connections: {
-              type: 'array',
-              items: {
-                $ref: '#/$defs/mcpConnection'
-              }
-            },
-            retention_days: {
-              type: 'number'
-            }
-          },
-          required: ['connections'],
-          additionalProperties: true
-        },
-        mcp_disconnect: {
-          type: 'object',
-          properties: {
-            ok: {
-              type: 'boolean'
-            },
-            connections: {
-              type: 'array',
-              items: {
-                $ref: '#/$defs/mcpConnection'
-              }
-            }
-          },
-          required: ['ok'],
-          additionalProperties: true
-        },
-        mcp_clients: {
-          type: 'object',
-          properties: {
-            clients: {
-              type: 'array',
-              items: {
-                $ref: '#/$defs/mcpRegisteredClient'
-              }
-            },
-            max_clients: {
-              type: 'number'
-            }
-          },
-          required: ['clients'],
-          additionalProperties: true
-        },
-        mcp_register_client: {
-          type: 'object',
-          properties: {
-            client: {
-              $ref: '#/$defs/mcpRegisteredClient'
-            },
-            clients: {
-              type: 'array',
-              items: {
-                $ref: '#/$defs/mcpRegisteredClient'
-              }
-            }
-          },
-          required: ['client'],
-          additionalProperties: true
-        },
-        mcp_delete_client: {
-          type: 'object',
-          properties: {
-            ok: {
-              type: 'boolean'
-            },
-            clients: {
-              type: 'array',
-              items: {
-                $ref: '#/$defs/mcpRegisteredClient'
-              }
-            },
-            connections: {
-              type: 'array',
-              items: {
-                $ref: '#/$defs/mcpConnection'
-              }
-            }
-          },
-          required: ['ok'],
-          additionalProperties: true
-        },
-        mcp_log: {
-          type: 'object',
-          properties: {
-            entries: {
-              type: 'array',
-              items: {
-                $ref: '#/$defs/mcpLogEntry'
-              }
-            },
-            next_cursor: {
-              type: 'string'
-            },
-            retention_days: {
-              type: 'number'
-            }
-          },
-          required: ['entries'],
-          additionalProperties: true
-        }
-      }
+      actions: {}
     },
     '/chat': {
       actions: {},
