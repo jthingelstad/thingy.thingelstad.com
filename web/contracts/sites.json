@@ -156,6 +156,20 @@
       "feeds": {},
       "subscribe_url": null,
       "$comment": "Here for its share cards (cards.thingelstad.com, 2026-10-31): sign, player and Home cards. Not in the sites strip and not in the publishing system. Feeds are left empty here until the site's own feeds settle."
+    },
+    {
+      "id": "mcp",
+      "name": "thingelstad.com MCP",
+      "short_name": "MCP",
+      "strip_label": "MCP",
+      "url": "https://mcp.thingelstad.com/",
+      "description": "Jamie Thingelstad's archive as tools for an AI: The Weekly Thing, the blog, Another Thing, Things I've built and Linking Things, through one remote MCP server.",
+      "kind": "mcp",
+      "in_publishing_system": false,
+      "in_sites_strip": false,
+      "feeds": {},
+      "subscribe_url": null,
+      "$comment": "The public MCP server, its own project since 2026-12-06 (repository mcp.thingelstad.com). Listed so other sites can name and link it; out of the sites strip (Jamie, 2026-12-06) and outside the publishing system: it serves the Librarian's tools and holds no content of its own."
     }
   ]
 }

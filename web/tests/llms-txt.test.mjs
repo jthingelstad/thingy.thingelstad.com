@@ -1,29 +1,25 @@
 // /llms.txt is rendered at build time from the archive counts
-// (content/archive-stats.json) and the vendored MCP surface
-// (contracts/mcp-surface.json). These pin that it follows the llms.txt
-// shape, quotes the same counts as the pages, names exactly the tools the
-// /mcp door serves, and that every static page points to it. The shape
+// (content/archive-stats.json) and the mcp entry in contracts/sites.json.
+// These pin that it follows the llms.txt shape, quotes the same counts as
+// the pages, points to the thingelstad.com MCP at its own home rather than
+// naming tools, and that every static page points to it. The shape
 // check mirrors the llms.txt reference parser (the llms-txt package's
 // parse_llms_file): under a "##" heading every line must be one
 // "- [name](url): notes" link, or the whole parse fails.
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-const { buildLlmsTxt, firstSentence, llmsTxtPlugin, llmsTxtShapeProblems, renderLlmsTxt } =
+const { buildLlmsTxt, llmsTxtPlugin, llmsTxtShapeProblems, mcpSite, renderLlmsTxt } =
   await import('../vite.llms-txt.ts');
-const { formatStat, loadArchiveStats } = await import('../vite.page-data.ts');
-const { loadMcpSurface, renderMcpReference } = await import('../vite.mcp-reference.ts');
+const { formatStat, loadArchiveStats, loadSites } = await import('../vite.page-data.ts');
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url));
 const stats = loadArchiveStats(webRoot);
-const surface = loadMcpSurface(webRoot);
-const text = renderLlmsTxt(stats, surface);
-const STATIC_PAGES = ['index.html', 'about/index.html', 'connect/index.html', 'connect/reference/index.html'];
+const sites = loadSites(webRoot);
+const text = renderLlmsTxt(stats, mcpSite(sites));
+const STATIC_PAGES = ['index.html', 'about/index.html'];
 
 test('llms.txt opens with the H1 and a blockquote summary', () => {
   const lines = text.split('\n');
@@ -36,14 +32,7 @@ test('llms.txt opens with the H1 and a blockquote summary', () => {
 test('llms.txt has the shape the llms.txt reference parser reads', () => {
   assert.deepEqual(llmsTxtShapeProblems(text), []);
   const sections = text.split('\n').filter((line) => line.startsWith('## '));
-  assert.deepEqual(sections, [
-    '## Pages',
-    '## MCP server',
-    '## MCP tools',
-    '## MCP prompts',
-    '## MCP resources',
-    '## Optional'
-  ]);
+  assert.deepEqual(sections, ['## Pages', '## The thingelstad.com MCP', '## Optional']);
 });
 
 test('the shape check refuses every line the reference parser cannot read', () => {
@@ -70,37 +59,22 @@ test('the shape check refuses every line the reference parser cannot read', () =
   assert.equal(llmsTxtShapeProblems('Site\n\n## Links\n').length, 1);
 });
 
-test('the build refuses an llms.txt the reference parser cannot read', async () => {
+test('the build renders the same file and needs the mcp site', () => {
   assert.equal(buildLlmsTxt(webRoot), text);
-  // A tool description that grows a markdown link would put two links on
-  // its line: the build must stop, not ship a file that parses lossily.
-  const root = await mkdtemp(join(tmpdir(), 'thingy-llms-'));
-  try {
-    await cp(join(webRoot, 'content'), join(root, 'content'), { recursive: true });
-    const broken = structuredClone(surface);
-    broken.tools.find((tool) => tool.name === 'get_source').description = 'Read [one source](https://example.com/).';
-    const json = JSON.stringify(broken);
-    await cp(join(webRoot, 'contracts'), join(root, 'contracts'), { recursive: true });
-    await writeFile(join(root, 'contracts/mcp-surface.json'), json);
-    await writeFile(
-      join(root, 'contracts/mcp-surface.sha256'),
-      `${createHash('sha256').update(json).digest('hex')}  mcp-surface.json\n`
-    );
-    assert.throws(() => buildLlmsTxt(root), /would not parse as llms\.txt:\nline \d+: one link per line: .*get_source/);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  assert.throws(() => mcpSite(sites.filter((site) => site.id !== 'mcp')), /needs the "mcp" site/);
+  assert.throws(() => mcpSite([{ id: 'mcp', url: 'https://mcp.thingelstad.com/mcp' }]), /needs the "mcp" site/);
 });
 
-test('llms.txt links each tool, prompt and fact to its place on the reference page', () => {
-  const reference = renderMcpReference(surface);
-  const fragments = [...text.matchAll(/\]\(https:\/\/thingy\.thingelstad\.com\/connect\/reference\/#([^)]+)\)/g)].map(
-    (match) => match[1]
-  );
-  assert.ok(fragments.length > surface.doors.mcp.tools.length);
-  for (const fragment of fragments)
-    assert.ok(reference.includes(`id="${fragment}"`), `reference page has #${fragment}`);
-  assert.ok(text.includes(`- [MCP endpoint](${surface.server.endpoint}): `));
+test('llms.txt points to the thingelstad.com MCP at its own home', () => {
+  assert.ok(text.includes('- [MCP endpoint](https://mcp.thingelstad.com/mcp): '));
+  assert.ok(text.includes('- [Connect](https://mcp.thingelstad.com/connect/): '));
+  assert.ok(text.includes('- [Tools](https://mcp.thingelstad.com/tools/): '));
+  assert.ok(text.includes('its own sign-in'));
+  // The old door, the retired pages and any tool list stay out.
+  assert.ok(!text.includes('librarian.thingelstad.com/mcp'));
+  assert.ok(!text.includes('/connect/reference/'));
+  assert.ok(!text.includes('thingy.thingelstad.com/connect/'));
+  assert.doesNotMatch(text, /^- \[`/m);
 });
 
 test('llms.txt quotes the archive counts the pages quote', () => {
@@ -111,29 +85,10 @@ test('llms.txt quotes the archive counts the pages quote', () => {
   assert.ok(!text.includes('{{'), 'no unrendered token');
 });
 
-test('llms.txt names exactly the tools the /mcp door serves', () => {
-  const named = [...text.matchAll(/^- \[`([a-z_]+)` \(/gm)].map((match) => match[1]);
-  const tools = named.filter((name) => surface.tools.some((tool) => tool.name === name));
-  assert.deepEqual(
-    tools,
-    surface.tools.filter((tool) => surface.doors.mcp.tools.includes(tool.name)).map((tool) => tool.name)
-  );
-  for (const prompt of surface.prompts) assert.ok(text.includes(`\`${prompt.name}\``), `llms.txt lists ${prompt.name}`);
-  for (const template of surface.resources.templates) assert.ok(text.includes(`\`${template.uriTemplate}\``));
-  assert.ok(text.includes(surface.server.endpoint));
-});
-
 test('llms.txt links only to absolute https URLs and is never HTML-escaped', () => {
   for (const [, url] of text.matchAll(/\]\(([^)]+)\)/g)) assert.match(url, /^https:\/\//);
   assert.ok(!/&(?:amp|lt|gt|quot|#39);/.test(text));
   assert.ok(text.includes("Jamie Thingelstad's sidekick"));
-});
-
-test('firstSentence keeps one sentence and collapses whitespace', () => {
-  assert.equal(firstSentence('Read one source.\nThen more.'), 'Read one source.');
-  assert.equal(firstSentence('No full stop'), 'No full stop');
-  assert.equal(firstSentence('By id. format outline gives facts.'), 'By id.');
-  assert.equal(firstSentence('An issue, e.g. librarian://wt/351. Next one.'), 'An issue, e.g. librarian://wt/351.');
 });
 
 test('the plugin emits llms.txt as a build asset', () => {

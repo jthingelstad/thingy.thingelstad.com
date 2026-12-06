@@ -1,7 +1,6 @@
 // Vendors the canonical list of Jamie's sites (thingelstad.com
 // shared/sites.json) into contracts/sites.json, which the build renders as
-// the sites strip on /, /about/, /connect/ and /connect/reference/
-// (vite.page-data.ts), and the type the sites share (shared/tokens.css and
+// the sites strip on / and /about/ (vite.page-data.ts), and the type the sites share (shared/tokens.css and
 // shared/fonts/) byte for byte into public/shared/, served as /shared/.
 // Mirrors www.thingelstad.com/scripts/sync-shared.sh and the Weekly Thing's
 // scripts/sync-sites.mjs:

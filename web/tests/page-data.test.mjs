@@ -28,10 +28,10 @@ const {
 const WEB_ROOT = fileURLToPath(new URL('..', import.meta.url));
 // Every public static page opens with the strip; chat, sign-in, share and
 // 404 never carry it (Jamie, 2026-10-01: "Chat should NOT get the bar.").
-const STRIP_PAGES = ['index.html', 'about/index.html', 'connect/index.html', 'connect/reference/index.html'];
+const STRIP_PAGES = ['index.html', 'about/index.html'];
 const NO_STRIP_PAGES = ['chat/index.html', 'signin/index.html', 'c/index.html', 'public/404.html'];
 // The pages that quote archive counts.
-const ARCHIVE_PAGES = ['index.html', 'about/index.html', 'connect/index.html'];
+const ARCHIVE_PAGES = ['index.html', 'about/index.html'];
 
 async function source(path) {
   return await readFile(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -186,13 +186,11 @@ test('every archive count on the static pages comes from archive-stats.json', as
     assert.ok(!out.includes('{{'), `${page} renders every token`);
     assert.ok(!out.includes(SITES_STRIP_MARKER), `${page} renders the strip`);
   }
-  // The counts Connect and About used to hand-type separately.
+  // The counts About used to hand-type.
   const about = plugin.transformIndexHtml(await source('about/index.html'));
-  const connect = plugin.transformIndexHtml(await source('connect/index.html'));
   for (const count of [stats.blog.posts, stats.weekly.issues, stats.photos]) {
     const text = count.toLocaleString('en-US');
     assert.ok(about.includes(text), `/about/ shows ${text}`);
-    assert.ok(connect.includes(text), `/connect/ shows ${text}`);
   }
 });
 

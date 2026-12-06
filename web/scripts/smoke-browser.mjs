@@ -297,7 +297,7 @@ async function checkSharedType(browser) {
       (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
     );
     await routeMockApi(page);
-    for (const path of ['/', '/about/', '/connect/', '/connect/reference/', '/404.html']) {
+    for (const path of ['/', '/about/', '/404.html']) {
       await page.goto(`${baseUrl}${path}`);
       await page.waitForLoadState('load');
       await assertSharedType(page, `${path} at ${width}px`);
@@ -334,7 +334,7 @@ async function checkSitesStrip(browser) {
       (url) => url.href.startsWith(`${apiHost}/`),
       (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
     );
-    for (const path of ['/', '/about/', '/connect/', '/connect/reference/']) {
+    for (const path of ['/', '/about/']) {
       const surface = `${path} strip at ${width}px ${colorScheme}`;
       await page.goto(`${baseUrl}${path}`);
       const strip = page.locator('nav.sites-strip');

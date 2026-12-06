@@ -3,7 +3,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { COPIED_MS, wireCopyButtons } from '../src/shared/thingy-copy-buttons.ts';
 import { mountThingy3D } from '../src/shared/thingy-3d.ts';
 import { wireSayHi } from '../src/shared/thingy-say-hi.ts';
 
@@ -19,51 +18,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   document.body.innerHTML = '';
-});
-
-test('without the clipboard API the Copy buttons stay hidden', () => {
-  loadBody('connect/index.html');
-  const stubs = [...document.querySelectorAll<HTMLElement>('.thingy-ticket-stub')];
-  expect(stubs.length).toBeGreaterThan(0);
-  expect(wireCopyButtons(document, null)).toBe(0);
-  expect(stubs.every((stub) => stub.hidden)).toBe(true);
-  expect(document.querySelector('.thingy-ticket.has-copy')).toBeNull();
-});
-
-test('a Copy press copies the code, says Copied! for two seconds and announces it', async () => {
-  loadBody('connect/index.html');
-  const writeText = vi.fn(async () => {});
-  const tickets = document.querySelectorAll('.thingy-ticket');
-  expect(wireCopyButtons(document, { writeText })).toBe(tickets.length);
-
-  const ticket = tickets[0];
-  const stub = ticket.querySelector<HTMLElement>('.thingy-ticket-stub')!;
-  const button = ticket.querySelector<HTMLButtonElement>('.thingy-copy-btn')!;
-  const label = button.querySelector('.thingy-copy-label')!;
-  const status = document.getElementById('thingy-copy-status')!;
-  expect(stub.hidden).toBe(false);
-  expect(status.getAttribute('role')).toBe('status');
-
-  button.click();
-  await vi.waitFor(() => expect(label.textContent).toBe('Copied!'));
-  expect(writeText).toHaveBeenCalledWith('https://librarian.thingelstad.com/mcp');
-  expect(button.classList.contains('is-copied')).toBe(true);
-  expect(status.textContent).toBe(`Copied ${button.dataset.copyWhat} to the clipboard`);
-
-  vi.advanceTimersByTime(COPIED_MS);
-  expect(label.textContent).toBe('Copy');
-  expect(button.classList.contains('is-copied')).toBe(false);
-  expect(status.textContent).toBe('');
-});
-
-test('a refused copy keeps the button and tells the reader to select the text', async () => {
-  loadBody('connect/index.html');
-  wireCopyButtons(document, { writeText: async () => Promise.reject(new Error('denied')) });
-  const button = document.querySelector<HTMLButtonElement>('.thingy-copy-btn')!;
-  const status = document.getElementById('thingy-copy-status')!;
-  button.click();
-  await vi.waitFor(() => expect(status.textContent).toBe('Could not copy. Select the text to copy it.'));
-  expect(button.querySelector('.thingy-copy-label')!.textContent).toBe('Copy');
 });
 
 test('saying hi cycles the bubble and hops Thingy', () => {
@@ -87,7 +41,11 @@ function tappable3D(hop = vi.fn()) {
   const character = Object.assign(document.createElement('thingy-character'), { hop });
   character.setAttribute('face', 'original');
   document.querySelector('.thingy-home-hi')!.after(character);
-  return { character, hop, tap: () => character.dispatchEvent(new CustomEvent('thingy-tap', { bubbles: true, composed: true })) };
+  return {
+    character,
+    hop,
+    tap: () => character.dispatchEvent(new CustomEvent('thingy-tap', { bubbles: true, composed: true }))
+  };
 }
 
 test('a tap on the 3D Thingy says hi and hops him, not the hidden still', () => {

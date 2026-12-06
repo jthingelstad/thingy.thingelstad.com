@@ -15,8 +15,6 @@ const SHELLS = [
   'signin/index.html',
   'c/index.html',
   'about/index.html',
-  'connect/index.html',
-  'connect/reference/index.html',
   'public/404.html'
 ];
 

@@ -106,11 +106,12 @@ npm run qa:real -- --cleanup-only
 
 ## Static Pages
 
-- `/about/` and `/connect/` render in the one Felt & Tangerine look (no
+- `/about/` renders in the one Felt & Tangerine look (no
   dark mode) with the top nav; the current page is highlighted; brand mark
   returns home.
-- `/connect/` instructions match the live MCP endpoint
-  (`https://librarian.thingelstad.com/mcp`).
+- `/connect/` and `/connect/reference/` answer 301 to
+  `https://mcp.thingelstad.com/connect/` and `/tools/` (each with
+  `?ref=thingy-connect`); "Connect your AI" links go straight there.
 
 ## Mobile
 

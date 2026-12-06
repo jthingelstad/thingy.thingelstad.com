@@ -92,6 +92,9 @@ product direction.
   `librarian.thingelstad.com/mcp` with OAuth 2.1 sign-in - Claude, ChatGPT
   (Developer mode), Claude Code, and any MCP client get the same tools Thingy
   uses. `/connect/` documents setup; `/about/` tells the product story.
+  (2026-12-06: the MCP moved to its own project at `mcp.thingelstad.com`,
+  with its own sign-in and accounts; Thingy's `/connect/` pages now redirect
+  there.)
 - Per-user daily budgets: separate chat and MCP pools, doubled for supporting
   members, visible in the account panel.
 - Media answers: a photo index (~14,000 images) renders inline clickable

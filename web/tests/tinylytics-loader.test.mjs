@@ -22,8 +22,6 @@ test('no old embed URL in the loader or the page shells', async () => {
     '../about/index.html',
     '../c/index.html',
     '../chat/index.html',
-    '../connect/index.html',
-    '../connect/reference/index.html',
     '../signin/index.html',
     '../public/404.html'
   ];

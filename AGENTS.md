@@ -37,9 +37,11 @@ The repo boundary matters: because Thingy is a live client across a repo
 boundary, the Librarian API `/auth`, `/chat`, `/retrieve`, `/feedback`, and
 `/conversations` are versioned runtime contracts, not internal functions.
 (`/retrieve` is served for `wt-builder`; the Thingy web client never calls
-it. The Librarian also serves `/mcp` with OAuth 2.1 for third-party MCP
-clients - the web app never calls that either; `/connect/` only documents
-it.) Casual schema changes break this repo. Version before changing.
+it. The Librarian still serves its old `/mcp` door until phase 4 of the
+thingelstad.com MCP plan retires it; the web app never calls that either.
+The thingelstad.com MCP is its own project at `mcp.thingelstad.com` since
+2026-12-06, and Thingy only links to it.) Casual schema changes break this
+repo. Version before changing.
 
 ## Surface Responsibilities
 
@@ -54,15 +56,19 @@ consolidated into ONE SPA (src/app/main.tsx, TanStack Router) serving
 /chat, /signin, and /c/<token> - all three S3 shells load the same
 module. Styling is Tailwind v4 on the Thingy tokens (namespace
 --thingy-* in thingy-base.css; app.css layers legacy content styles
-under the utilities). The marketing pages (/, /about/, /connect/) stay
+under the utilities). The marketing pages (/, /about/) stay
 static HTML for SEO. Other surfaces are
 sign-in, account, and the public shared-conversation page (`/c/<token>`,
 one shell for every token; the CloudFront function rewrites the path and the
-page fetches `/api/share/<token>`), plus two static content pages: `/about/` (what
-Thingy is, the archive inventory, architecture, and the AGENT-TEAM) and
-`/connect/` (how to add the thingelstad.com MCP, the Librarian's MCP server, to Claude, ChatGPT, Claude
-Code, or any MCP client), with the technical MCP reference beneath it at
-`/connect/reference/`. The app handles auth UI, streams `/chat` SSE from
+page fetches `/api/share/<token>`), plus the static content page `/about/`
+(what Thingy is, the archive inventory, architecture, and the AGENT-TEAM).
+The thingelstad.com MCP moved to its own home on 2026-12-06
+(`https://mcp.thingelstad.com/`, its own repository, sign-in and accounts):
+the old `/connect/` and `/connect/reference/` answer with a 301 from the
+CloudFront request function to its `/connect/` and `/tools/`
+(`?ref=thingy-connect`, pinned by `infra/tests/request-router.test.mjs`),
+and every "Connect your AI" link points there directly with a
+`?ref=thingy-<placement>`. The app handles auth UI, streams `/chat` SSE from
 the Librarian Lambda, renders citations and inline photo thumbnails,
 collects feedback, and runs browser-only UX. Visitors without a session get
 the guest preview lane (2026-09): the composer works, history stays
@@ -73,16 +79,11 @@ sign-in. An explicit `email` URL param still routes to sign-in. While signed in,
 also registers the archive tools with the browser's model context (WebMCP,
 `web/src/shared/thingy-webmcp.ts`, proxying to `/api/tools`). It has no
 server of its own - static hosting only. The account menu's Profile
-dialog also lists the reader's MCP connections (one per OAuth grant; Disconnect
-revokes it on the Librarian at once) and opens their MCP request log (WebMCP
-and `/mcp` calls, filterable by connection, kept for the Librarian's audit
-retention) - `src/react/McpConnections.tsx` over the `/memory` actions
-`mcp_connections`, `mcp_disconnect` and `mcp_log` (contract 4.13.0). Its
-"Apps that ask for a client ID" block (contract 4.15.0: `mcp_clients`,
-`mcp_register_client`, `mcp_delete_client`) sets up a client for an app that
-does no dynamic registration (AWS DevOps Agent's 3LO form): a name and the
-app's callback URL in, every form value out with copy buttons. Jamie wants it
-generic - no per-app presets. (The Dispatch surface and its `/dispatch/` route were removed in
+dialog no longer manages MCP connections: the panel (connections, request
+log, apps set up with a client ID) went with the MCP to
+`mcp.thingelstad.com/account/` on 2026-12-06, and Profile keeps a short
+pointer to the MCP's home (`McpPointer` in `src/react/AccountPanel.tsx`,
+`?ref=thingy-profile`). (The Dispatch surface and its `/dispatch/` route were removed in
 2026-08/2026-09. The answer text-to-speech button was removed in
 2026-08 - do not reintroduce browser speechSynthesis.)
 
@@ -159,10 +160,8 @@ THINGY_SMOKE_URL=http://localhost:8080 npm run smoke
 Key files:
 
 - `web/index.html`, `web/chat/index.html`, `web/signin/index.html`,
-  `web/c/index.html`, `web/about/index.html`, `web/connect/index.html`,
-  `web/connect/reference/index.html`: static route shells.
-- `web/src/pages/`: static-page boot modules (`home`, `about`, `connect`,
-  `reference`)
+  `web/c/index.html`, `web/about/index.html`: static route shells.
+- `web/src/pages/`: static-page boot modules (`home`, `about`)
   - vanilla TS. The home boot also forwards `?login_token=` magic-link
   landings to `/signin/`.
 - `web/src/app/main.tsx`: the SPA entry - TanStack Router serving
@@ -214,23 +213,19 @@ Key files:
   `qa-real-api.mjs`) - do not remove them as "dead". In-app
   confirmations and text inputs use `ThingyDialog` (`confirmDialog`/
   `promptDialog` in `stores/dialog-store.ts`) - never
-  `window.confirm`/`window.prompt`. Static pages (`/`, `/about/`,
-  `/connect/`, `/connect/reference/`) are plain CSS on the same tokens,
-  no Tailwind: `thingy-home-entry.css` (home) and `thingy-page-entry.css`
-  (the rest) import `thingy-base.css`, `thingy-page.css` (the shared
-  `.thingy-page-nav` header, also used by the share page, plus the
-  reference prose), `thingy-static.css` (the `body.thingy-static` chrome:
+  `window.confirm`/`window.prompt`. Static pages (`/`, `/about/`) are
+  plain CSS on the same tokens, no Tailwind: `thingy-home-entry.css`
+  (home) and `thingy-page-entry.css` (About) import `thingy-base.css`,
+  `thingy-page.css` (the shared `.thingy-page-nav` header, also used by
+  the share page), `thingy-static.css` (the `body.thingy-static` chrome:
   sites strip, `.is-site` header, navy footer, name tag, pocket cards, ask
   chips, icon tiles), then the page sheet (`thingy-home.css`,
-  `thingy-about.css`, `thingy-connect.css`) and `thingy-components.css`.
-  Small page behaviours live in `web/src/shared/`: `thingy-say-hi.ts`
-  (home mascot hop and bubble) and `thingy-copy-buttons.ts` (Connect's
-  Copy buttons - progressive enhancement: the stubs stay `hidden` without
-  JS or the clipboard API, and copies are announced through
-  `#thingy-copy-status`).
+  `thingy-about.css`) and `thingy-components.css`. Small page behaviours
+  live in `web/src/shared/`: `thingy-say-hi.ts` (home mascot hop and
+  bubble).
 - `web/vite.page-data.ts`: build-time data for the static pages. It
-  replaces a `<!--sites-strip-->` marker on `/`, `/about/`, `/connect/` and
-  `/connect/reference/` with the sites strip from
+  replaces a `<!--sites-strip-->` marker on `/` and `/about/` with the
+  sites strip from
   `web/contracts/sites.json` (entries with `in_sites_strip: true`, in file
   order; every site shows its `strip_label`, Thingy too, so the strip reads
   the same as on every other site; Thingy, the current site, differs only
@@ -248,7 +243,7 @@ Key files:
   the contract there first. The same file's `owner` block renders the
   footer h-card (`<!--owner-hcard-->`, the bird avatar, so the CSP allows
   `https://avatars.micro.blog`) and the head's `<link rel="me">` links
-  (`<!--rel-me-->`) on the four static pages, never on chat, sign-in,
+  (`<!--rel-me-->`) on the two static pages, never on chat, sign-in,
   share or 404; `{{site.<id>.<field>}}` prints a sites.json value (the
   home family tiles). It also renders `{{archive.<path>}}` tokens
   from `web/content/archive-stats.json`, the ONE source for every archive
@@ -263,25 +258,19 @@ Key files:
   build needs full history (CI checks out with `fetch-depth: 0`; a shallow
   clone fails the build). `tests/sitemap.test.mjs` pins it.
 - `web/vite.llms-txt.ts`: emits `/llms.txt` at build time (and serves it
-  in dev) from `content/archive-stats.json` and the vendored MCP surface,
-  so it quotes the pages' counts and names exactly the tools the `/mcp`
-  door serves. The four static pages link it as
-  `<link rel="alternate" type="text/markdown">`; `tests/llms-txt.test.mjs`
-  pins both. It keeps the shape the llms.txt reference parser reads: prose
-  only above the first `##`, no `###`, and every line under a `##` one
-  `- [name](https://...): notes` link (tools and prompts link their
-  `/connect/reference/` anchors, facts like auth and budget their section);
+  in dev) from `content/archive-stats.json` and the `mcp` entry in
+  `contracts/sites.json`, so it quotes the pages' counts and points to the
+  thingelstad.com MCP at its own home (endpoint, Connect, Tools and the
+  MCP's own `llms.txt`) without naming tools. The two static pages link it
+  as `<link rel="alternate" type="text/markdown">`;
+  `tests/llms-txt.test.mjs` pins both. It keeps the shape the llms.txt
+  reference parser reads: prose only above the first `##`, no `###`, and
+  every line under a `##` one `- [name](https://...): notes` link;
   `llmsTxtShapeProblems` fails the build and the test on anything else.
-- `web/vite.mcp-reference.ts`: renders `/connect/reference/` at build time
-  from the vendored `web/contracts/mcp-surface.json` (the Librarian's
-  exported MCP surface: tools exactly as `tools/list` declares them, doors,
-  resources, prompts, errors, budgets, OAuth). The page shell holds a
-  `<!--mcp-reference-->` marker that the plugin replaces with real static
-  HTML; the plugin refuses a checksum mismatch. Refresh with
-  `npm run mcp-surface:sync` (`-- --local` for the sibling checkout);
-  `npm run mcp-surface:check` runs in the daily drift workflow. Never
-  hand-edit the tool text on the page - change the Librarian's declarations
-  and re-export.
+- The MCP surface is no longer vendored (2026-12-06): the reference page it
+  rendered went with the MCP to `mcp.thingelstad.com/tools/`, which
+  documents its own tools, so there is nothing here to drift and the daily
+  drift workflow no longer checks it.
 - `web/public/manifest.webmanifest` + `web/public/img/icons/`: PWA
   install config (add-to-home-screen). `start_url` is `/chat/`, scope
   `/`, standalone display; icons are the Thingy robot composited onto
@@ -366,7 +355,7 @@ Do:
   with no change here (Jamie, 2026-11-04: "Is there a stable URL to just use the
   newest model?"). The price: his host being down costs these pages the picture.
   Each page has its own (Jamie, 2026-11-04: "use different poses on the different
-  pages"): home `hello`, About `present-proud`, Connect `rest-delighted`, chat
+  pages"): home `hello`, About `present-proud`, chat
   welcome `present-idle`, sign-in `hello-idle`, closed share link `rest-idle`, 404
   `thinking-curious`. Each name must be in `stills` in his home's manifest and in
   this site's entry in `kit/surfaces.json` there (`npm run thingy:check`, run daily
@@ -376,7 +365,8 @@ Do:
   (the small screen face, `answer-mood.ts`, the illustration). Only
   `index.html`'s CSP allows `blob:` and `'wasm-unsafe-eval'`, which the component's
   textures and decoder need. `public/img/thingy.png`, the illustration, is left for
-  `og:image`, the MCP icon and as the source of the PWA icons.
+  `og:image`, the Librarian's old MCP icon (until that door retires) and as
+  the source of the PWA icons.
 - Use the source colours (Weekly cobalt, Another Thing crimson `#b3123f`,
   blog clay, Things I've built green `#1d7348`) only to identify sources:
   citation chips, source cards, the home family tiles and About's source
@@ -389,8 +379,7 @@ Do:
 - Make the chat/auth surface the primary object.
 - Put the shared sites strip (the blog v2 strip, from
   `shared/sites.json`, exactly as the domain `AGENTS.md` contract sets it)
-  on the static pages only (`/`, `/about/`, `/connect/`,
-  `/connect/reference/`) - never on chat, sign-in, share, or 404 (Jamie,
+  on the static pages only (`/`, `/about/`) - never on chat, sign-in, share, or 404 (Jamie,
   2026-10-01: "Chat should NOT get the bar.").
 - Preserve responsive/mobile layout and avoid horizontal overflow.
 
@@ -545,7 +534,7 @@ on localhost, and both honor the `tinylytics_ignore` opt-out.
 
 ## SEO / Crawlers
 
-The public pages - `/`, `/about/`, `/connect/`, `/connect/reference/` - are indexable; the chat and
+The public pages - `/`, `/about/` - are indexable; the chat and
 sign-in app shells and the shared-conversation page (`/c/<token>` - reader
 content, never indexed) are `noindex, follow` (no crawlable content, and crawl
 equity should concentrate on the real pages).
@@ -553,17 +542,13 @@ equity should concentrate on the real pages).
 Current files:
 
 - `web/public/robots.txt` allows crawling and points to the sitemap.
-- `/sitemap.xml` (built by `web/vite.sitemap.ts`) lists `/`, `/about/`,
-  `/connect/`, and `/connect/reference/`, each with the date its content
-  last changed.
+- `/sitemap.xml` (built by `web/vite.sitemap.ts`) lists `/` and `/about/`,
+  each with the date its content last changed.
 - `/llms.txt` (built by `web/vite.llms-txt.ts`) is the site for agents and
-  LLMs: what Thingy is, the pages, and the MCP server's endpoint, auth,
-  tools, prompts and resources.
+  LLMs: what Thingy is, the pages, and where the thingelstad.com MCP lives.
 - The route HTML files set canonical, Open Graph, Twitter, robots, and sitemap
   tags. Structured data: home carries WebSite/WebApplication/Person JSON-LD,
-  `/about/` an AboutPage, `/connect/` a TechArticle about the MCP server,
-  `/connect/reference/` a TechArticle whose `softwareVersion` is the
-  vendored server version.
+  `/about/` an AboutPage.
 
 Query-param app states should canonicalize to `/`, not become separate indexed
 pages.
