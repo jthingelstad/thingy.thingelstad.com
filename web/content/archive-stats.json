@@ -1,10 +1,10 @@
 {
   "as_of": "2026-12-23",
-  "provenance": "thingelstad.com MCP corpus_stats (server 1.2.1; weekly, blog and podcast corpora generated 2026-12-23) for issues, the latest issue, posts and links; currently_entries from currently_history total_count the same day; photos still the media index count published on /connect/ 2026-10-01 (the index now collapses reprinted copies: 10,923 photos plus 4,083 copies, so which figure to quote is open). blog.since is 2004, when the blog started: the corpus holds a few posts dated 2000-2003, but they were posted later (thingelstad.com AGENTS.md, \"Jamie on every site\"). years is derived at build from as_of and blog.since. Update by hand after a corpus rebuild, then rebuild the site.",
+  "provenance": "thingelstad.com MCP corpus_stats (server 1.2.1; weekly, blog and podcast corpora generated 2026-12-23) for issues, the latest issue, posts and links; currently_entries from currently_history total_count the same day; photos is the media index's count of distinct photos, 10,923 on 2026-12-23: the 4,083 copies reprinted in newsletter issues are not counted (Jamie, 2026-12-24: \"Use the lower count for photos. Don't count dupes from newsletter issues.\"). blog.since is 2004, when the blog started: the corpus holds a few posts dated 2000-2003, but they were posted later (thingelstad.com AGENTS.md, \"Jamie on every site\"). years is derived at build from as_of and blog.since. Update by hand after a corpus rebuild, then rebuild the site.",
   "weekly": { "issues": 358, "latest": 357, "since": 2017, "links": 20150 },
   "blog": { "posts": 10537, "since": 2004, "links": 18359 },
   "links_total": 38509,
-  "photos": 15038,
+  "photos": 10923,
   "currently_entries": 220,
   "podcast": { "since": 2025 }
 }
