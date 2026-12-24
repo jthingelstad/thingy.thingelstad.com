@@ -10,16 +10,22 @@ import { ThingyFace } from './ThingyFace.tsx';
 export function HistoryStatus({
   error,
   retry,
-  onRail = false
+  onRail = false,
+  oneChat = false
 }: {
   error: unknown;
   retry: () => void;
   onRail?: boolean;
+  // One saved chat that would not open, rather than the list of them.
+  oneChat?: boolean;
 }) {
   const signedOut = isAuthError(error);
+  const missing = oneChat && (error as { status?: number } | null)?.status === 404;
   const message = signedOut
-    ? 'Sign in again to load your saved chats.'
-    : 'Could not load your chats. Please try again.';
+    ? `Sign in again to load ${oneChat ? 'this chat' : 'your saved chats'}.`
+    : missing
+      ? 'This chat could not be found. It may have been deleted.'
+      : `Could not load ${oneChat ? 'this chat' : 'your chats'}. Please try again.`;
   if (!onRail) {
     return (
       <div
@@ -32,7 +38,7 @@ export function HistoryStatus({
           <a className="thingy-btn thingy-btn-primary thingy-btn-compact" href={signInUrl()}>
             Sign in
           </a>
-        ) : (
+        ) : missing ? null : (
           <button type="button" className="thingy-btn thingy-btn-primary thingy-btn-compact" onClick={retry}>
             Try again
           </button>

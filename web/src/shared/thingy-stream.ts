@@ -1,4 +1,5 @@
 // @ts-check
+import { unreachableError } from './thingy-errors.ts';
 import { DEFAULT_API_TIMEOUT_MS, STREAM_IDLE_TIMEOUT_MS } from './thingy-timeouts.ts';
 import {
   assertContractResponseVersion,
@@ -58,7 +59,14 @@ async function read(response: Response, onEvent: (eventName: string, data: Thing
       }, STREAM_IDLE_TIMEOUT_MS);
     });
     try {
-      return await Promise.race([reader.read(), idle]);
+      return await Promise.race([
+        reader.read().catch((error: unknown) => {
+          // The reader's own stop arrives as an AbortError and stays one; a
+          // connection lost mid-answer is a TypeError in the browser's words.
+          throw error instanceof TypeError ? unreachableError(error) : error;
+        }),
+        idle
+      ]);
     } finally {
       window.clearTimeout(idleTimer);
     }
@@ -110,7 +118,7 @@ async function postJsonStream(options: ThingyRequestOptions = {}): Promise<Respo
       if (error instanceof Error && error.name === 'AbortError') {
         throw new Error(options.abortMessage || 'Thingy took too long on that one. Try again.');
       }
-      throw error;
+      throw unreachableError(error);
     })
     .finally(() => {
       window.clearTimeout(timeout);

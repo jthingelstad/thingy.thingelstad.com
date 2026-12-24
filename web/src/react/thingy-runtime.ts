@@ -108,14 +108,28 @@ export function deriveParentRequestId(messages: readonly { role: string; metadat
 // citations-contract incident dropped SSE tails for every client while
 // the server logged success and the client emitted nothing. Values are
 // coarse classes - never reader text.
-function classifyAnswerError(error: unknown): string {
+// Matched on the wording in thingy-stream.ts, thingy-errors.ts and below;
+// tests-react/runtime-session.test.tsx holds the two together. Exported for
+// tests.
+export function classifyAnswerError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error || '');
-  if (/malformed stream/i.test(message)) return 'malformed_stream';
-  if (/stopped responding/i.test(message)) return 'stalled_stream';
-  if (/did not return an answer/i.test(message)) return 'empty_answer';
+  if (/got garbled/i.test(message)) return 'malformed_stream';
+  if (/went quiet/i.test(message)) return 'stalled_stream';
+  if (/without an answer/i.test(message)) return 'empty_answer';
   if (/guest questions|quota|limit/i.test(message)) return 'quota';
-  if (/took too long/i.test(message)) return 'timeout';
+  if (/took too long|lost in the stacks/i.test(message)) return 'timeout';
+  if (/was cut off/i.test(message)) return 'cut_off';
+  if (/couldn't be reached/i.test(message)) return 'unreachable';
   return error instanceof Error ? error.constructor.name : 'unknown';
+}
+
+function keepDraft(conversationId: string, question: string) {
+  if (!question.trim()) return;
+  try {
+    window.sessionStorage.setItem(`thingyDraft:${conversationId || 'new'}`, question);
+  } catch {
+    /* private browsing */
+  }
 }
 
 export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdapter {
@@ -164,6 +178,9 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
         // An expired session answers 401: clear it and hand off to sign-in
         // instead of leaving a dead composer (classic-chat behavior).
         if (!binding.guest && isAuthError(error)) {
+          // The composer let go of the question when it was sent; put it back
+          // as the draft so it is waiting after sign-in.
+          keepDraft(binding.conversationId, question);
           session.clearAuth();
           window.location.href = session.signInUrl();
         }
@@ -189,6 +206,10 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
         });
 
       let streamErrorMessage = '';
+      // The Librarian sends citations and then done once the whole answer is
+      // out, so a stream that ends before either was cut off, however
+      // complete its text looks. A done lost from the tail alone is not.
+      let answerFinished = false;
       liveActivityStatus.set('Thinking...');
       try {
         while (!readerDone || queue.length) {
@@ -200,6 +221,7 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
             continue;
           }
           const { eventName, data } = queue.shift()!;
+          if (eventName === 'answer' || eventName === 'citations' || eventName === 'done') answerFinished = true;
           if (eventName === 'done') {
             const receipt = (data as { receipt?: { duration_ms?: number; total_tokens?: number; tool_steps?: number } })
               .receipt;
@@ -243,14 +265,14 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
         // the run (generator finally runs on .return() too).
         liveActivityStatus.set('');
       }
-      if (streamErrorMessage || readError || !state.text.trim()) {
+      if (streamErrorMessage || readError || !state.text.trim() || !answerFinished) {
         const failure = streamErrorMessage
           ? new Error(streamErrorMessage)
           : readError instanceof Error
             ? readError
             : !state.text.trim()
               ? new Error("Thingy came back without an answer. Ask again - that usually isn't a twice problem.")
-              : new Error("Thingy isn't answering right now. Try again in a minute.");
+              : new Error('That answer was cut off on the way. Ask again to get all of it.');
         trackEvent(
           abortSignal.aborted ? 'librarian.answer_stop' : 'librarian.answer_error',
           abortSignal.aborted ? lane : `${lane}.${classifyAnswerError(failure)}`

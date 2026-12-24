@@ -1,4 +1,5 @@
 // @ts-check
+import { unreachableError } from './thingy-errors.ts';
 import { DEFAULT_API_TIMEOUT_MS } from './thingy-timeouts.ts';
 import {
   assertContractResponseVersion,
@@ -28,7 +29,7 @@ async function postJsonRequest(options: ThingyRequestOptions = {}): Promise<Thin
       if (error instanceof Error && error.name === 'AbortError') {
         throw new Error(options.abortMessage || 'Thingy took too long on that one. Try again.');
       }
-      throw error;
+      throw unreachableError(error);
     })
     .finally(() => {
       window.clearTimeout(timeout);
