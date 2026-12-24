@@ -78,13 +78,13 @@ test('read surfaces the idle-timeout error when a stream goes silent mid-answer'
     }
   });
   const events = [];
-  const originalIdle = 75000;
+  const { STREAM_IDLE_TIMEOUT_MS } = await import('../src/shared/thingy-timeouts.ts');
   // Patch the idle deadline down for the test via a short monkey-patched timer:
   // read() uses STREAM_IDLE_TIMEOUT_MS internally, so instead drive the test
   // with real (but tiny) waits by intercepting setTimeout delays.
   global.window = {
     clearTimeout,
-    setTimeout: (fn, ms) => setTimeout(fn, ms === originalIdle ? 30 : ms)
+    setTimeout: (fn, ms) => setTimeout(fn, ms === STREAM_IDLE_TIMEOUT_MS ? 30 : ms)
   };
   await assert.rejects(
     read(new Response(silentBody), (eventName, data) => events.push([eventName, data])),
