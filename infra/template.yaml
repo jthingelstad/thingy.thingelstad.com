@@ -3,8 +3,7 @@ Description: Static web hosting for thingy.thingelstad.com - private S3 origin b
 
 # Ported from drop.poapkings.com's web-hosting resources (its infra/template.yaml,
 # migrated off GitHub Pages 2026-08-22). Deliberately omitted from that precedent:
-# the API origin + behaviors (arrive in Phase B of the migration), the origin
-# token, the share-asset bucket, and the CF-function page classifier.
+# the share-asset bucket and the CF-function page classifier.
 
 Parameters:
   WebCertificateArn:
@@ -65,9 +64,6 @@ Resources:
               Accept,
               CloudFront-Viewer-Address,
               X-Librarian-Contract-Version,
-              MCP-Protocol-Version,
-              Mcp-Session-Id,
-              Last-Event-ID,
             ]
         CookiesConfig:
           { CookieBehavior: whitelist, Cookies: [__Host-thingy_session] }
@@ -210,9 +206,7 @@ Resources:
               FunctionARN: !GetAtt WebRequestFunction.FunctionMetadata.FunctionARN
         # Same-origin API (Phase B): first-party traffic reaches the Librarian
         # through this distribution as /api/*; the CloudFront function strips
-        # the prefix. librarian.thingelstad.com stays the third-party door
-        # (OAuth/MCP) and is deliberately not fronted here. Origin hostnames
-        # are the stable native live endpoints of the Librarian stack.
+        # the prefix. Origin hostnames are the stable native live endpoints of the Librarian stack.
         Origins:
           - Id: web
             DomainName: !GetAtt WebBucket.RegionalDomainName
