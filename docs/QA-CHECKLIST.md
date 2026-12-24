@@ -92,7 +92,7 @@ npm run qa:real -- --cleanup-only
   and hops him. With the keyboard, arrows turn him and Enter says hi. With WebGL
   off, Save-Data on or thingy.thingelstad.xyz blocked, the still stays and its
   button says hi.
-- Account panel shows "Today's usage" (chat pool; MCP pool once used).
+- Account panel shows "Today's usage" (chat pool).
 
 ## Guest Preview
 

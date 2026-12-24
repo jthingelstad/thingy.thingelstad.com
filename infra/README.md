@@ -10,8 +10,8 @@ migration off GitHub Pages; this site cut over on 2026-09-01
 
 - **S3 bucket** `thingy-web-<account>-us-east-1` - build output only; the
   deploy mirror-and-deletes, so never park other artifacts here.
-- **CloudFront distribution** - alias `thingy.thingelstad.com` (Namecheap
-  CNAME), default origin S3 via OriginAccessControl, plus the same-origin
+- **CloudFront distribution** - alias `thingy.thingelstad.com` (a record
+  in the Route 53 zone stack in `projects-sysadmin`), default origin S3 via OriginAccessControl, plus the same-origin
   Librarian API: `/api/chat|welcome|feedback` and `/api/tools` pin to the
   native archive Web Function, every other `/api/*` goes to the native auth Web Function,
   with the `/api` prefix stripped by the CloudFront function and the
@@ -30,7 +30,7 @@ CI deploys on every push to `main` touching `web/**` or `infra/**`
 
 ```sh
 cd infra && npm ci
-AWS_PROFILE=jamie THINGY_CFN_ROLE_ARN=arn:aws:iam::<account>:role/ThingyWebCloudFormationExec \
+AWS_PROFILE=cloud-engineer THINGY_CFN_ROLE_ARN=arn:aws:iam::<account>:role/ThingyWebCloudFormationExec \
   node scripts/deploy-stack.mjs
 node scripts/deploy-web.mjs   # requires web/_site from a fresh build
 ```
