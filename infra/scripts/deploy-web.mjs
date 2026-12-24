@@ -158,20 +158,6 @@ export async function main() {
     );
   });
 
-  const desired = new Set(files.map(({ key }) => key));
-  const stale = (await existingKeys(s3, bucket)).filter((key) => !desired.has(key));
-  for (let offset = 0; offset < stale.length; offset += 1_000) {
-    await s3.send(
-      new DeleteObjectsCommand({
-        Bucket: bucket,
-        Delete: {
-          Objects: stale.slice(offset, offset + 1_000).map((Key) => ({ Key })),
-          Quiet: true,
-        },
-      }),
-    );
-  }
-
   const cloudfront = new CloudFrontClient({ region: "us-east-1" });
   const invalidation = await cloudfront.send(
     new CreateInvalidationCommand({
@@ -190,6 +176,23 @@ export async function main() {
   );
   if (wait.state !== "SUCCESS")
     throw new Error(`CloudFront invalidation ended in ${wait.state}`);
+
+  // Stale keys go last. Until the invalidation completes an edge can still
+  // serve the previous HTML, which points at the previous hashed assets, so
+  // those must outlive it.
+  const desired = new Set(files.map(({ key }) => key));
+  const stale = (await existingKeys(s3, bucket)).filter((key) => !desired.has(key));
+  for (let offset = 0; offset < stale.length; offset += 1_000) {
+    await s3.send(
+      new DeleteObjectsCommand({
+        Bucket: bucket,
+        Delete: {
+          Objects: stale.slice(offset, offset + 1_000).map((Key) => ({ Key })),
+          Quiet: true,
+        },
+      }),
+    );
+  }
 
   const preview = `https://${distributionDomain}`;
   await Promise.all([

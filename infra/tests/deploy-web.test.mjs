@@ -35,3 +35,16 @@ test("content types resolve by extension with a safe fallback", () => {
   assert.equal(contentTypeFor("img/still.webp"), "image/webp");
   assert.equal(contentTypeFor("mystery.bin"), "application/octet-stream");
 });
+
+test("stale keys are deleted only after the invalidation has completed", async () => {
+  // An edge can serve the previous HTML until the invalidation lands, and that
+  // HTML names the previous hashed assets. Pin the order in main().
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../scripts/deploy-web.mjs", import.meta.url), "utf8");
+  const body = source.slice(source.indexOf("export async function main()"));
+  const upload = body.indexOf("new PutObjectCommand(");
+  const waited = body.indexOf("waitUntilInvalidationCompleted(");
+  const deleted = body.indexOf("new DeleteObjectsCommand(");
+  assert.ok(upload > 0 && waited > upload, "upload, then invalidate");
+  assert.ok(deleted > waited, "delete after the invalidation wait");
+});
