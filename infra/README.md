@@ -17,7 +17,8 @@ migration off GitHub Pages; this site cut over on 2026-09-01
   with the `/api` prefix stripped by the CloudFront function and the
   `X-Thingy-Origin` marker stamped from the `WebOriginToken` parameter.
   No `CustomErrorResponses` - they apply distribution-wide to every method
-  and clobber the API's JSON errors (verified live 2026-09-01).
+  and clobber the API's JSON errors (verified live 2026-09-01). The request router
+  answers an unknown page address with a 404 that opens `/404.html`.
 - **Access logging** - CloudFront standard logs v2 into
   `/thingy-web/web-access` (privacy-minimized field set, 731-day (24-month) retention).
 - **No alarm.** `thingy-web-distribution-5xx` was retired 2026-11-03 (Jamie

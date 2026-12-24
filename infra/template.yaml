@@ -131,6 +131,8 @@ Resources:
         Comment: Strip /api for the Librarian, redirect the retired connect pages to mcp.thingelstad.com, resolve directory URLs to index.html
         Runtime: cloudfront-js-2.0
       FunctionCode: |
+        var PAGES = ['/index.html', '/about/index.html', '/c/index.html', '/chat/index.html', '/signin/index.html'];
+
         function handler(event) {
           var request = event.request;
           var uri = request.uri;
@@ -163,6 +165,24 @@ Resources:
           } else if (uri.lastIndexOf('.') < uri.lastIndexOf('/')) {
             request.uri = uri + '/index.html';
           }
+          // A page address the site does not have: S3 would answer it with raw
+          // XML (see "No CustomErrorResponses" below). A 404 that opens the
+          // site's own not-found page. A test keeps PAGES equal to the shells.
+          if (/\/index\.html$/.test(request.uri) && PAGES.indexOf(request.uri) === -1) {
+            return {
+              statusCode: 404,
+              statusDescription: 'Not Found',
+              headers: {
+                'content-type': { value: 'text/html; charset=utf-8' },
+                'cache-control': { value: 'no-store' }
+              },
+              body: '<!doctype html><html lang="en"><title>Not found - Thingy</title>' +
+                '<meta name="viewport" content="width=device-width">' +
+                '<meta name="robots" content="noindex">' +
+                '<meta http-equiv="refresh" content="0;url=/404.html">' +
+                '<p>That page is not here. <a href="/">Go to Thingy</a>.</p></html>'
+            };
+          }
           return request;
         }
 
@@ -187,9 +207,9 @@ Resources:
         # and CloudFront substitutes the page for ALL methods and origins -
         # verified live 2026-09-01, a POST /api/conversations 404 (JSON
         # "Conversation not found") came back as the HTML 404 page. Keeping
-        # the API's JSON errors intact outranks a pretty page for mistyped
-        # static URLs (those get S3's XML AccessDenied). /404.html still
-        # ships in the build and serves directly if ever needed.
+        # the API's JSON errors intact outranks a pretty page for a missing
+        # file (S3's XML AccessDenied). A mistyped page address is answered
+        # by the request router above, which opens /404.html.
         DefaultCacheBehavior:
           AllowedMethods: [GET, HEAD, OPTIONS]
           CachedMethods: [GET, HEAD]
