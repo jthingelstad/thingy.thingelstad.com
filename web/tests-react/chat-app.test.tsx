@@ -15,6 +15,7 @@ interface Turn {
 let turns: Turn[] = [];
 let kept: Array<{ conversation_id: string; id: string; title: string }> = [];
 let answersAtAll = true;
+let refused = '';
 let renamed: Array<{ conversation_id: string; title: string }> = [];
 let feedback: Array<Record<string, unknown>> = [];
 
@@ -43,6 +44,7 @@ beforeEach(() => {
   turns = [];
   kept = [];
   answersAtAll = true;
+  refused = '';
   renamed = [];
   feedback = [];
   window.sessionStorage.clear();
@@ -57,6 +59,7 @@ beforeEach(() => {
     if (path.endsWith('/conversations') && body.action === 'list') {
       return json({ conversations: kept, total: kept.length, entitlements: [], modes: [] });
     }
+    if (path.endsWith('/conversations') && refused && body.action === refused) return json({}, 500);
     if (path.endsWith('/conversations') && body.action === 'rename') {
       renamed.push(body);
       return json({ ok: true });
@@ -233,4 +236,19 @@ test('Bad response marks the answer once it is sent, and a canceled one marks no
   fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
   await waitFor(() => expect(thumb().dataset.submitted).toBe('true'));
   expect(feedback).toEqual([{ request_id: 'r1', reaction: 'down', comment: 'Wrong year.' }]);
+});
+
+test('a rename that failed is said, and the header keeps the title the chat has', async () => {
+  openChat();
+  await answer(await ask('first'), 'c1', 'r1', 'First answer.');
+  const header = () => document.querySelector('.mobile-chatbar-title') as HTMLElement;
+  await waitFor(() => expect(header().textContent).toBe('Title c1'));
+  refused = 'rename';
+  fireEvent.click(header().querySelector('button') as HTMLElement);
+  const field = header().querySelector('input') as HTMLInputElement;
+  fireEvent.change(field, { target: { value: 'A better title' } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+  await screen.findByText('Renaming failed');
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  await waitFor(() => expect(header().textContent).toBe('Title c1'));
 });
