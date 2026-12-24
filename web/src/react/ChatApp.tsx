@@ -37,10 +37,13 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
   const guest = !signedIn;
   const [activeId, setActiveId] = useState(() => String(initial.conversationId || ''));
   // The thread's mount identity. Only explicit navigation (rail click, New
-  // chat) may change it: when the FIRST turn of a new thread streams its
-  // conversation id back, remounting on that id would wipe the in-flight
-  // exchange, so onConversationId updates activeId (rail highlight) only.
+  // chat) may change it: when the FIRST answer of a new thread brings its
+  // conversation id, remounting on that id would wipe the exchange on screen,
+  // so onConversationId updates activeId (rail highlight, URL) only. A chat
+  // created in this visit therefore has an activeId and no mountedId.
   const [mountedId, setMountedId] = useState(() => String(initial.conversationId || ''));
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
   const [threadEpoch, setThreadEpoch] = useState(0);
   // A Supporting Member's thank-you from signing in, under the greeting of the
   // next empty chat and no other. A link to a conversation or a seeded prompt
@@ -196,10 +199,13 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
   }
 
   function selectConversation(id: string, title?: string) {
-    setActiveId(id);
-    setMountedId(id);
     setMobileRailOpen(false);
     if (title) setKnownTitle({ id, title });
+    // The chat already on screen: mounting it again would cut off an answer
+    // that is still being written.
+    if (id === activeId) return;
+    setActiveId(id);
+    setMountedId(id);
   }
 
   const headerTitle =
@@ -243,13 +249,13 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
     if (guest) return undefined;
     function onPopState() {
       const id = new URLSearchParams(window.location.search).get('conversation') || '';
+      // Already on that chat, or on the new-chat thread: no remount, keep
+      // drafts. Compared with the open chat and not the mounted one, which
+      // is empty for a chat created in this visit.
+      if (id === activeIdRef.current) return;
       setActiveId(id);
-      setMountedId((current) => {
-        // Already on the empty new-chat thread: no remount, keep drafts.
-        if (!id && !current) return current;
-        if (!id) setThreadEpoch((n) => n + 1);
-        return id;
-      });
+      setMountedId(id);
+      if (!id) setThreadEpoch((n) => n + 1);
     }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);

@@ -86,8 +86,10 @@ export function guestHistoryFromMessages(messages: readonly { role: string; cont
 }
 
 // Branch anchor: the turn a user message follows is the nearest preceding
-// assistant message in the context assistant-ui hands the adapter - its
-// metadata carries the Librarian request_id. Root turns derive ''.
+// assistant message in the context assistant-ui hands the adapter whose
+// metadata carries a Librarian request_id. An answer that was stopped, failed
+// or was cut off has none, and the Librarian did not keep that turn, so the
+// question after it follows the last finished answer. Root turns derive ''.
 // Exported for tests.
 export function deriveParentRequestId(messages: readonly { role: string; metadata?: { custom?: unknown } }[]): string {
   let lastUserIndex = -1;
@@ -98,10 +100,12 @@ export function deriveParentRequestId(messages: readonly { role: string; metadat
     }
   }
   if (lastUserIndex < 0) return '';
-  const parentAssistant = [...messages.slice(0, lastUserIndex)]
-    .reverse()
-    .find((message) => message.role === 'assistant');
-  return String(((parentAssistant?.metadata?.custom || {}) as { request_id?: string }).request_id || '');
+  for (let i = lastUserIndex - 1; i >= 0; i--) {
+    if (messages[i].role !== 'assistant') continue;
+    const requestId = ((messages[i].metadata?.custom || {}) as { request_id?: string }).request_id;
+    if (requestId) return String(requestId);
+  }
+  return '';
 }
 
 // Client-side answer outcomes (lost in the assistant-ui cutover): the
@@ -124,18 +128,24 @@ export function classifyAnswerError(error: unknown): string {
 }
 
 // Under the key the page's own composer reads (draftKey in ChatApp.tsx and
-// ShareApp.tsx).
-function keepDraft(binding: ThingyThreadBinding, question: string) {
+// ShareApp.tsx). openId is the conversation the page knows it has open. A
+// next question already typed there is the newer one, and it stays.
+function keepDraft(binding: ThingyThreadBinding, openId: string, question: string) {
   if (!question.trim()) return;
-  const key = binding.shareToken ? `share:${binding.shareToken}` : binding.conversationId || 'new';
+  const key = `thingyDraft:${binding.shareToken ? `share:${binding.shareToken}` : binding.guest ? 'guest' : openId || 'new'}`;
   try {
-    window.sessionStorage.setItem(`thingyDraft:${key}`, question);
+    if (!window.sessionStorage.getItem(key)) window.sessionStorage.setItem(key, question);
   } catch {
     /* private browsing */
   }
 }
 
 export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdapter {
+  // The conversation the page has been told about. The Librarian names a new
+  // one at the start of its first answer and keeps it once there is an answer,
+  // so the page (its URL, Share, rename) hears of it only then: an address for
+  // a chat that was never kept opens on "could not be found".
+  let openId = binding.conversationId;
   return {
     async *run({ messages, abortSignal }) {
       // share_* lanes distinguish turns continuing a shared conversation
@@ -145,7 +155,19 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
       const question = lastUser ? messageText(lastUser) : '';
       const parentRequestId = deriveParentRequestId(messages);
       const controller = new AbortController();
-      abortSignal.addEventListener('abort', () => controller.abort(), { once: true });
+      abortSignal.addEventListener(
+        'abort',
+        () => {
+          // Leaving the thread mid-answer (another chat, New chat) detaches the
+          // run. The Librarian does not keep a turn nobody stayed for, so the
+          // question waits as the draft. Here and not in a catch: the next
+          // composer reads its draft as soon as it mounts. Stop leaves the
+          // question on screen and needs none of this.
+          if ((abortSignal.reason as { detach?: boolean } | undefined)?.detach) keepDraft(binding, openId, question);
+          controller.abort();
+        },
+        { once: true }
+      );
 
       let response: Response;
       try {
@@ -183,9 +205,15 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
         if (!binding.guest && isAuthError(error)) {
           // The composer let go of the question when it was sent; put it back
           // as the draft so it is waiting after sign-in.
-          keepDraft(binding, question);
+          keepDraft(binding, openId, question);
           session.clearAuth();
           window.location.href = session.signInUrl();
+        }
+        // Stop pressed before the answer began. assistant-ui shows anything
+        // but an AbortError as a failed answer.
+        if (abortSignal.aborted) {
+          trackEvent('librarian.answer_stop', lane);
+          throw new DOMException('Stopped', 'AbortError');
         }
         throw error;
       }
@@ -233,10 +261,7 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
           if (eventName === 'meta' || eventName === 'done') {
             state.requestId = data.request_id || state.requestId;
             if (typeof data.guest_remaining === 'number') binding.onGuestRemaining?.(data.guest_remaining);
-            if (data.conversation_id && data.conversation_id !== binding.conversationId) {
-              binding.conversationId = data.conversation_id;
-              binding.onConversationId?.(data.conversation_id);
-            }
+            if (data.conversation_id) binding.conversationId = data.conversation_id;
           } else if (eventName === 'status') {
             const line = String(data.commentary || data.message || '').trim();
             // Every status phrase drives the live "what's happening" line;
@@ -284,6 +309,10 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
       }
 
       trackEvent('librarian.answer_success', lane);
+      if (binding.conversationId !== openId) {
+        openId = binding.conversationId;
+        binding.onConversationId?.(openId);
+      }
       binding.onTurnRecorded?.();
       yield {
         content: assistantParts(state),
