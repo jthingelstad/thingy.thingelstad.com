@@ -24,8 +24,9 @@ This repo is one of five that work together. The short version:
 
 - **Librarian (`librarian-thing`)** is the brain: auth, retrieval,
   conversations, evaluation, and the corpus.
-- **WT Builder (`wt-builder`)** authors and publishes each newsletter issue,
-  and commits the canonical issue text into the Librarian's `data/issues/`.
+- **WT Builder (`wt-builder`)** authors and publishes each newsletter issue.
+  The Librarian's library pulls each issue from weekly.thingelstad.com (its
+  `data/` left git on 2026-10-22).
 - **Weekly (`weekly.thingelstad.com`)** renders the newsletter site from
   inputs WT Builder commits in.
 - **Another (`another.thingelstad.com`)** publishes the podcast; the Librarian
@@ -604,7 +605,8 @@ guaranteed present.
 `deploy-aws` workflow job assumes `ThingyWebDeployOidc`, syncs the `thingy-web`
 CloudFormation stack (`infra/template.yaml`), uploads `web/_site` to the private
 web bucket with per-file cache headers, and invalidates CloudFront.
-`thingy.thingelstad.com` is a Namecheap CNAME to the distribution. (GitHub
+`thingy.thingelstad.com` is a record in the Route 53 zone (in code in
+`projects-sysadmin/config/dns-thingelstad-com-stack.yaml`) pointing at the distribution. (GitHub
 Pages was retired 2026-09-01; migration record in projects-sysadmin#37.)
 
 Production is same-origin: `LIBRARIAN_API_URL`/`LIBRARIAN_STREAM_URL` are

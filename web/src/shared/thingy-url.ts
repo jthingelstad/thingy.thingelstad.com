@@ -1,4 +1,3 @@
-// @ts-check
 function scrubUrlParams(names: string[] = []) {
   if (!names.length) return;
   const url = new URL(window.location.href);
