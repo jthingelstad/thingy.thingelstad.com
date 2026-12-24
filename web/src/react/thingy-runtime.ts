@@ -139,7 +139,7 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
           controller,
           timeoutMs: AGENT_RESPONSE_TIMEOUT_MS,
           abortMessage: 'Thingy got lost in the stacks on that one. Try a narrower angle.',
-          headers: session.authHeaders(),
+          headers: {},
           payload: {
             message: question,
             scope: 'all',
@@ -390,7 +390,7 @@ export function createThingyFeedbackAdapter(
         try {
           const response = await fetch(`${librarianStreamUrl()}/feedback`, {
             method: 'POST',
-            headers: { 'content-type': 'application/json', ...session.authHeaders() },
+            headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ request_id: requestId, reaction, comment })
           });
           if (!response.ok) {

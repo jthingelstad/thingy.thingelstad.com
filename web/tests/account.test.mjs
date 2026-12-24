@@ -12,7 +12,6 @@ test('savePreferredName persists through the auth API before updating cached pro
   const calls = [];
   let cachedProfile = {};
   const fakeSession = {
-    authHeaders: () => ({ authorization: 'Bearer test' }),
     postJson: async (path, payload, headers) => {
       calls.push({ path, payload, headers });
       return { profile: { preferred_name: 'Jamie' } };
@@ -30,7 +29,7 @@ test('savePreferredName persists through the auth API before updating cached pro
     {
       path: '/auth',
       payload: { action: 'update_profile', preferred_name: 'Jamie' },
-      headers: { authorization: 'Bearer test' }
+      headers: {}
     }
   ]);
   assert.equal(cachedProfile.preferred_name, 'Jamie');

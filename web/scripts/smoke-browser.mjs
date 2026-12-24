@@ -33,8 +33,8 @@ function fakeToken() {
 }
 
 async function seedSession(context) {
-  await context.addInitScript((token) => {
-    window.localStorage.setItem('weeklyThingLibrarianToken', token);
+  await context.addInitScript(() => {
+    window.localStorage.setItem('thingySignedIn', '1');
     window.localStorage.setItem('thingyUserEmail', 'thingy@thingelstad.com');
     window.localStorage.setItem(
       'thingyUserProfile',
@@ -46,7 +46,7 @@ async function seedSession(context) {
         modes: [{ id: 'thingy', label: 'Thingy' }]
       })
     );
-  }, fakeToken());
+  });
 }
 
 // Cloudflare's real Turnstile script refuses localhost (the widget lists
@@ -768,11 +768,6 @@ async function checkTouchChat(browser) {
 
 async function checkSessionRecovery(browser, browserName) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  await context.addInitScript(() => {
-    if (!window.location.pathname.startsWith('/signin')) return;
-    const expired = btoa(JSON.stringify({ exp: 1 })) + '.expired';
-    window.localStorage.setItem('weeklyThingLibrarianToken', expired);
-  });
   const page = await context.newPage();
   const failures = collectUiFailures(page);
   await routeMockApi(page);
@@ -817,9 +812,8 @@ async function checkSessionRecovery(browser, browserName) {
   assert.ok(historyHeaders.length > 0, 'history loads after signing in');
   assert.ok(
     historyHeaders.every((headers) => !headers.authorization),
-    'fresh sign-in never resends the expired Bearer'
+    'a signed-in request carries no authorization header'
   );
-  assert.equal(await page.evaluate(() => localStorage.getItem('weeklyThingLibrarianToken')), null);
 
   rejectHistory = true;
   await page.reload();

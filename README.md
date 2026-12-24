@@ -255,7 +255,7 @@ prompts in analytics.
 
 ### Session recovery
 
-A successful sign-in replaces any legacy browser token with the session cookie.
+The session is an HttpOnly cookie; the page holds no credential.
 Saved-history requests and signed-in messages confirm (and, when needed, refresh)
 the session before sending. History and search show a sign-in or retry action
 when they fail, rather than presenting a failed request as an empty archive.

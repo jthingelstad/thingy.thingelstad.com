@@ -157,15 +157,23 @@ function storedProfilePayload(data) {
   };
 }
 
+// The page holds no credential: its session is the HttpOnly cookie. Exchange
+// the token for that cookie inside the browser context, through the site's
+// own /api (the page must be built with LIBRARIAN_API_URL=/api), then set the
+// signed-in hint the shell reads.
 async function seedSession(context, data) {
+  const exchange = await context.request.post(`${baseUrl.replace(/\/$/, '')}/api/auth`, {
+    headers: { authorization: `Bearer ${data.token}` },
+    data: { action: 'refresh_session', email: data.email || email }
+  });
+  if (!exchange.ok()) throw new Error(`Session cookie exchange failed: ${exchange.status()}`);
   await context.addInitScript(
     (auth) => {
-      window.localStorage.setItem('weeklyThingLibrarianToken', auth.token);
+      window.localStorage.setItem('thingySignedIn', '1');
       window.localStorage.setItem('thingyUserEmail', auth.email);
       window.localStorage.setItem('thingyUserProfile', JSON.stringify(auth.profile));
     },
     {
-      token: data.token,
       email: data.email || email,
       profile: storedProfilePayload(data)
     }
