@@ -92,3 +92,30 @@ test('read surfaces the idle-timeout error when a stream goes silent mid-answer'
   );
   assert.deepEqual(events, [['meta', { contract_version: '4.0.0' }]]);
 });
+
+test("a connection that fails says so in plain words, not the browser's", async () => {
+  global.window = { clearTimeout, setTimeout };
+  const failure = new TypeError('Failed to fetch');
+  global.fetch = async () => {
+    throw failure;
+  };
+  await assert.rejects(postJsonStream({ baseUrl: 'https://stream.example', path: '/chat' }), (error) => {
+    assert.match(error.message, /couldn't be reached/);
+    assert.equal(error.cause, failure);
+    return true;
+  });
+});
+
+test('a connection lost mid-answer says so in plain words', async () => {
+  global.window = { clearTimeout, setTimeout };
+  const { read } = await import('../src/shared/thingy-stream.ts');
+  const lost = new ReadableStream({
+    pull(controller) {
+      controller.error(new TypeError('network error'));
+    }
+  });
+  await assert.rejects(
+    read(new Response(lost), () => {}),
+    /couldn't be reached/
+  );
+});

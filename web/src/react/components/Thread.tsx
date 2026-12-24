@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AssistantRuntimeProvider, ThreadPrimitive, useAui, useAuiState, useLocalRuntime } from '@assistant-ui/react';
 import { promptDialog } from '../../shared/stores/dialog-store.ts';
 import { trackEvent } from '../../shared/thingy-analytics.ts';
+import { isAuthError } from '../../shared/thingy-url.ts';
 import {
   createThingyAdapter,
   createThingyFeedbackAdapter,
@@ -11,6 +12,7 @@ import {
 } from '../thingy-runtime.ts';
 import { AssistantMessage, EditComposer, UserMessage } from './Messages.tsx';
 import { Composer } from './Composer.tsx';
+import { HistoryStatus } from './HistoryStatus.tsx';
 import { Icon } from './Icon.tsx';
 import { thingyStill } from '../../shared/thingy-stills.ts';
 
@@ -110,6 +112,8 @@ function Thread({
   composerLocked,
   draftKey,
   historyPending,
+  historyError,
+  retryHistory,
   lead,
   startAtTop
 }: {
@@ -122,6 +126,8 @@ function Thread({
   composerLocked?: boolean;
   draftKey?: string;
   historyPending?: boolean;
+  historyError?: unknown;
+  retryHistory: () => void;
   lead?: ReactNode;
   startAtTop?: boolean;
 }) {
@@ -193,6 +199,7 @@ function Thread({
               </div>
             </div>
           ) : null}
+          {historyError ? <HistoryStatus error={historyError} retry={retryHistory} oneChat /> : null}
           <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage, EditComposer }} />
           <StreamingAnnouncer />
         </div>
@@ -206,12 +213,22 @@ function Thread({
           </button>
         </ThreadPrimitive.ScrollToBottom>
       </ThreadPrimitive.Viewport>
-      {readOnly ? null : <Composer guest={guest} locked={composerLocked} draftKey={draftKey} />}
+      {/* No composer over a chat that did not load: a question sent there
+          would go out as a first turn, without the chat it belongs to. */}
+      {readOnly || historyError ? null : <Composer guest={guest} locked={composerLocked} draftKey={draftKey} />}
     </ThreadPrimitive.Root>
   );
 }
 
-export function ThreadHost({
+type ThreadHostProps = Parameters<typeof LoadedThread>[0];
+
+// The runtime loads history once per mount, so trying again is a new mount.
+export function ThreadHost(props: Omit<ThreadHostProps, 'retryHistory'>) {
+  const [attempt, setAttempt] = useState(0);
+  return <LoadedThread key={attempt} {...props} retryHistory={() => setAttempt((value) => value + 1)} />;
+}
+
+function LoadedThread({
   binding,
   guest,
   welcome,
@@ -224,8 +241,10 @@ export function ThreadHost({
   readOnly,
   composerLocked,
   draftKey,
-  lead
+  lead,
+  retryHistory
 }: {
+  retryHistory: () => void;
   binding: ThingyThreadBinding;
   guest: boolean;
   welcome: string;
@@ -251,6 +270,7 @@ export function ThreadHost({
   const [historyPending, setHistoryPending] = useState(() =>
     Boolean(binding.conversationId && !binding.guest && !sharedMessages?.length)
   );
+  const [historyError, setHistoryError] = useState<unknown>(null);
   const history = useMemo(() => {
     if (sharedMessages?.length) {
       return {
@@ -267,6 +287,10 @@ export function ThreadHost({
       async load() {
         try {
           return await inner.load();
+        } catch (error) {
+          trackEvent('librarian.history_error', isAuthError(error) ? 'auth' : 'load');
+          setHistoryError(error);
+          return { messages: [] };
         } finally {
           setHistoryPending(false);
         }
@@ -338,6 +362,8 @@ export function ThreadHost({
         composerLocked={composerLocked}
         draftKey={draftKey}
         historyPending={historyPending}
+        historyError={historyError}
+        retryHistory={retryHistory}
         lead={lead}
         startAtTop={Boolean(sharedMessages?.length)}
       />
