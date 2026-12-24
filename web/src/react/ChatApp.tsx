@@ -142,6 +142,16 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function sayFailed(title: string, error: unknown, fallback: string) {
+    void confirmDialog({
+      title,
+      body: errorMessage(error, fallback),
+      confirmLabel: 'OK',
+      hideCancel: true,
+      face: 'oops'
+    });
+  }
+
   const renameMutation = useMutation({
     mutationFn: async ({ id, title }: { id: string; title: string }) => {
       // The rail cache only holds the recent window; the header falls
@@ -160,10 +170,12 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
             conversations: old.conversations.map((entry) => (entry.id === id ? { ...entry, title } : entry))
           }
       );
-      return { previous };
+      return { previous, previousTitle: knownTitle?.id === id ? knownTitle : null };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, { id }, context) => {
       if (context?.previous) queryClient.setQueryData(['conversations'], context.previous);
+      setKnownTitle((known) => (known?.id === id ? context?.previousTitle || null : known));
+      sayFailed('Renaming failed', error, 'Thingy could not rename the conversation. Please try again.');
     },
     onSettled: invalidateConversations
   });
@@ -185,8 +197,9 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
       );
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _id, context) => {
       if (context?.previous) queryClient.setQueryData(['conversations'], context.previous);
+      sayFailed('Deleting failed', error, 'Thingy could not delete the conversation. It is still in your list.');
     },
     onSettled: invalidateConversations
   });
