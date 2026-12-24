@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { chromium } from 'playwright';
+import { seedSession } from './lib/qa-session.mjs';
 
 const args = new Set(process.argv.slice(2));
 const baseUrl = valueArg('--base-url') || process.env.THINGY_QA_URL || 'http://localhost:8080';
@@ -157,29 +158,6 @@ function storedProfilePayload(data) {
   };
 }
 
-// The page holds no credential: its session is the HttpOnly cookie. Exchange
-// the token for that cookie inside the browser context, through the site's
-// own /api (the page must be built with LIBRARIAN_API_URL=/api), then set the
-// signed-in hint the shell reads.
-async function seedSession(context, data) {
-  const exchange = await context.request.post(`${baseUrl.replace(/\/$/, '')}/api/auth`, {
-    headers: { authorization: `Bearer ${data.token}` },
-    data: { action: 'refresh_session', email: data.email || email }
-  });
-  if (!exchange.ok()) throw new Error(`Session cookie exchange failed: ${exchange.status()}`);
-  await context.addInitScript(
-    (auth) => {
-      window.localStorage.setItem('thingySignedIn', '1');
-      window.localStorage.setItem('thingyUserEmail', auth.email);
-      window.localStorage.setItem('thingyUserProfile', JSON.stringify(auth.profile));
-    },
-    {
-      email: data.email || email,
-      profile: storedProfilePayload(data)
-    }
-  );
-}
-
 function collectFailures(page) {
   const failures = [];
   page.on('console', (message) => {
@@ -223,7 +201,12 @@ async function cleanupIdsCreatedAfter(token, path, key, baseline) {
 
 async function checkDesktopChat(browser, data, result) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 820 } });
-  await seedSession(context, data);
+  await seedSession(context, {
+    baseUrl,
+    token: data.token,
+    email: data.email || email,
+    profile: storedProfilePayload(data)
+  });
   const page = await context.newPage();
   const failures = collectFailures(page);
   await page.goto(`${baseUrl.replace(/\/$/, '')}/chat/`);
@@ -258,7 +241,12 @@ async function checkDesktopChat(browser, data, result) {
 
 async function checkMobile(browser, data, path, toggleSelector, resultName) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
-  await seedSession(context, data);
+  await seedSession(context, {
+    baseUrl,
+    token: data.token,
+    email: data.email || email,
+    profile: storedProfilePayload(data)
+  });
   const page = await context.newPage();
   const failures = collectFailures(page);
   await page.goto(`${baseUrl.replace(/\/$/, '')}${path}`);

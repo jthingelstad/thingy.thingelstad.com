@@ -91,3 +91,53 @@ test('a rejected cookie session prevents a signed-in history request', async () 
   assert.deepEqual(calls, ['/api/auth']);
   assert.equal(session.sessionActive(), false);
 });
+
+test('a token left by an old build signs nobody in and is never sent', async () => {
+  const win = installWindow();
+  win.ThingyConfig = { librarianApiUrl: '/api' };
+  global.document = { querySelector: () => null };
+  const session = await import('../src/shared/thingy-session.ts?leftover');
+  const live = `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.sig`;
+  win.localStorage.setItem('weeklyThingLibrarianToken', live);
+  const calls = [];
+  win.fetch = async (url, options) => {
+    calls.push({ url, headers: options.headers });
+    return new Response(JSON.stringify({ authenticated: true }));
+  };
+  assert.equal(session.sessionActive(), false);
+  assert.equal(await session.ensureSession(), false);
+  await assert.rejects(session.postSessionJson('/conversations', { action: 'list' }), { status: 401 });
+  assert.deepEqual(calls, [], 'no request is made on the strength of the old token');
+  assert.equal('authHeaders' in session, false);
+  assert.equal('token' in session, false);
+});
+
+test('a code sign-in records the cookie session and keeps no credential in the page', async () => {
+  const win = installWindow();
+  win.ThingyConfig = { librarianApiUrl: '/api' };
+  global.document = { querySelector: () => null };
+  const session = await import('../src/shared/thingy-session.ts?signin');
+  // The server's verify_code answer still carries a token in its body; the
+  // credential is the HttpOnly cookie it set, so the body token is dropped.
+  session.persistAuth(
+    { token: 'body-token', authenticated: true, profile: { preferred_name: 'Reader' } },
+    'reader@example.com'
+  );
+  assert.equal(session.sessionActive(), true);
+  assert.equal(session.storedEmail(), 'reader@example.com');
+  for (const key of ['weeklyThingLibrarianToken', session.signedInHintKey, session.userEmailKey, 'thingyUserProfile']) {
+    assert.doesNotMatch(String(win.localStorage.getItem(key)), /body-token/, key);
+  }
+  const calls = [];
+  win.fetch = async (url, options) => {
+    calls.push({ url, headers: options.headers });
+    return new Response(JSON.stringify({ conversations: [], total: 0 }));
+  };
+  await session.postSessionJson('/conversations', { action: 'list' });
+  assert.deepEqual(
+    calls.map((call) => call.url),
+    ['/api/conversations'],
+    'a fresh sign-in is trusted without another probe'
+  );
+  assert.equal(calls[0].headers.authorization, undefined);
+});
