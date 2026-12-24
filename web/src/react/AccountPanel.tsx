@@ -421,6 +421,7 @@ export function AccountPanel() {
     setOpen(false);
     setProfileOpen(false);
     session.clearAuth();
+    session.clearDrafts();
     window.location.href = session.signInUrl('/chat/');
   }
 

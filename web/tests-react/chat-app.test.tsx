@@ -1,5 +1,6 @@
 // The whole chat page against a fetch that plays the Librarian: what a person
-// keeps when an answer is stopped, fails, or is left half way.
+// keeps when an answer is stopped, fails, or is left half way, and what must
+// not pass from one chat to the next.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -14,6 +15,8 @@ interface Turn {
 let turns: Turn[] = [];
 let kept: Array<{ conversation_id: string; id: string; title: string }> = [];
 let answersAtAll = true;
+let renamed: Array<{ conversation_id: string; title: string }> = [];
+let feedback: Array<Record<string, unknown>> = [];
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
@@ -40,6 +43,8 @@ beforeEach(() => {
   turns = [];
   kept = [];
   answersAtAll = true;
+  renamed = [];
+  feedback = [];
   window.sessionStorage.clear();
   window.localStorage.clear();
   window.localStorage.setItem('thingySignedIn', '1');
@@ -51,6 +56,14 @@ beforeEach(() => {
     if (path.endsWith('/auth')) return json({ status: 'refreshed', authenticated: true, entitlements: [], modes: [] });
     if (path.endsWith('/conversations') && body.action === 'list') {
       return json({ conversations: kept, total: kept.length, entitlements: [], modes: [] });
+    }
+    if (path.endsWith('/conversations') && body.action === 'rename') {
+      renamed.push(body);
+      return json({ ok: true });
+    }
+    if (path.endsWith('/feedback')) {
+      feedback.push(body);
+      return json({ ok: true });
     }
     if (path.endsWith('/chat')) {
       if (answersAtAll) return streamTurn(body, init.signal as AbortSignal);
@@ -184,4 +197,40 @@ test('Stop before the answer begins is a stop, not a failure', async () => {
   await stopped();
   expect(thread()).toContain('first');
   expect(thread()).not.toMatch(/lost in the stacks|Try again/);
+});
+
+test('a title half edited in one chat never renames the next', async () => {
+  openChat();
+  await answer(await ask('first'), 'c1', 'r1', 'First answer.');
+  const header = () => document.querySelector('.mobile-chatbar-title') as HTMLElement;
+  await waitFor(() => expect(header().textContent).toBe('Title c1'));
+  fireEvent.click(header().querySelector('button') as HTMLElement);
+  fireEvent.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+  await answer(await ask('second'), 'c2', 'r2', 'Second answer.');
+  await waitFor(() => expect(header().textContent).toBe('Title c2'));
+  expect(header().querySelector('input')).toBeNull();
+  expect(renamed).toEqual([]);
+});
+
+test('a question typed as a guest is there after signing in, once', async () => {
+  window.sessionStorage.setItem('thingyDraft:guest', 'typed as a guest');
+  openChat();
+  await waitFor(async () => expect((await composer()).value).toBe('typed as a guest'));
+  expect(window.sessionStorage.getItem('thingyDraft:guest')).toBeNull();
+});
+
+test('Bad response marks the answer once it is sent, and a canceled one marks nothing', async () => {
+  openChat();
+  await answer(await ask('first'), 'c1', 'r1', 'First answer.');
+  const thumb = () => screen.getByRole('button', { name: 'Bad response' });
+  fireEvent.click(thumb());
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Send feedback' })).toBeNull());
+  expect(thumb().dataset.submitted).toBeUndefined();
+  expect(feedback).toEqual([]);
+  fireEvent.click(thumb());
+  fireEvent.input(await screen.findByLabelText('Your feedback'), { target: { value: ' Wrong year. ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+  await waitFor(() => expect(thumb().dataset.submitted).toBe('true'));
+  expect(feedback).toEqual([{ request_id: 'r1', reaction: 'down', comment: 'Wrong year.' }]);
 });
