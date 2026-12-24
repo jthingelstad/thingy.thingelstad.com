@@ -123,10 +123,13 @@ export function classifyAnswerError(error: unknown): string {
   return error instanceof Error ? error.constructor.name : 'unknown';
 }
 
-function keepDraft(conversationId: string, question: string) {
+// Under the key the page's own composer reads (draftKey in ChatApp.tsx and
+// ShareApp.tsx).
+function keepDraft(binding: ThingyThreadBinding, question: string) {
   if (!question.trim()) return;
+  const key = binding.shareToken ? `share:${binding.shareToken}` : binding.conversationId || 'new';
   try {
-    window.sessionStorage.setItem(`thingyDraft:${conversationId || 'new'}`, question);
+    window.sessionStorage.setItem(`thingyDraft:${key}`, question);
   } catch {
     /* private browsing */
   }
@@ -180,7 +183,7 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
         if (!binding.guest && isAuthError(error)) {
           // The composer let go of the question when it was sent; put it back
           // as the draft so it is waiting after sign-in.
-          keepDraft(binding.conversationId, question);
+          keepDraft(binding, question);
           session.clearAuth();
           window.location.href = session.signInUrl();
         }

@@ -25,7 +25,10 @@ test('a rejected reader session never sends a message into the guest lane', asyn
   expect(clearAuth).toHaveBeenCalledOnce();
 });
 
-function ask(text: string, binding = { conversationId: 'c1', guest: false }) {
+function ask(
+  text: string,
+  binding: { conversationId: string; guest: boolean; shareToken?: string } = { conversationId: 'c1', guest: false }
+) {
   return createThingyAdapter(binding).run({
     messages: [{ role: 'user', content: [{ type: 'text', text }] }],
     abortSignal: new AbortController().signal
@@ -51,6 +54,15 @@ test('a question sent on an expired session waits as the draft after sign-in', a
   requireSession.mockRejectedValueOnce(Object.assign(new Error('Sign in again'), { status: 401 }));
   await expect(ask('A long question').next()).rejects.toMatchObject({ status: 401 });
   expect(window.sessionStorage.getItem('thingyDraft:c1')).toBe('A long question');
+});
+
+test('a follow-up on a shared conversation waits on that page, not in a new chat', async () => {
+  window.sessionStorage.clear();
+  requireSession.mockRejectedValueOnce(Object.assign(new Error('Sign in again'), { status: 401 }));
+  const run = ask('And then?', { conversationId: '', guest: false, shareToken: 'tok' });
+  await expect(run.next()).rejects.toMatchObject({ status: 401 });
+  expect(window.sessionStorage.getItem('thingyDraft:share:tok')).toBe('And then?');
+  expect(window.sessionStorage.getItem('thingyDraft:new')).toBeNull();
 });
 
 test('an answer whose stream ends early is an error, not a finished answer', async () => {
