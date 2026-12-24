@@ -16,7 +16,7 @@
     "thingy:check": "node scripts/check-thingy.mjs",
     "sites:sync": "node scripts/sync-sites.mjs",
     "sites:check": "node scripts/sync-sites.mjs --check",
-    "serve": "vite --host 0.0.0.0",
+    "serve": "vite --host 127.0.0.1",
     "clean": "rm -rf _site",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\" \"*.{ts,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\" \"*.{ts,json}\"",
