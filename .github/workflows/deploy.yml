@@ -76,17 +76,17 @@ jobs:
           LIBRARIAN_STREAM_URL: ${{ vars.LIBRARIAN_STREAM_URL }}
           TINYLYTICS_SITE_UID: ${{ vars.TINYLYTICS_SITE_UID }}
         run: |
-          npx vite preview --host 0.0.0.0 --port=8080 > /tmp/thingy-vite-preview.log 2>&1 &
+          npx vite preview --host 127.0.0.1 --port=8080 > /tmp/thingy-vite-preview.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           for _ in {1..30}; do
-            if curl -fsS http://localhost:8080/chat/ > /dev/null; then
+            if curl -fsS http://127.0.0.1:8080/chat/ > /dev/null; then
               break
             fi
             sleep 1
           done
-          curl -fsS http://localhost:8080/chat/ > /dev/null
-          THINGY_SMOKE_URL=http://localhost:8080 npm run smoke
+          curl -fsS http://127.0.0.1:8080/chat/ > /dev/null
+          THINGY_SMOKE_URL=http://127.0.0.1:8080 npm run smoke
 
       - uses: actions/upload-artifact@v7
         with:
