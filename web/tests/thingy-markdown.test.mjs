@@ -40,7 +40,7 @@ test('WT references autolink with citation title and analytics attributes', () =
   // text is still exactly "WT127" (the prefix is visually hidden only).
   const anchor = html.match(/<a [^>]*class="thingy-cite thingy-cite-weekly"[^>]*>(.*?)<\/a>/);
   assert.ok(anchor, 'the autolink is a Weekly citation chip');
-  assert.equal(anchor[1].replace(/<[^>]+>/g, ''), 'WT127');
+  assert.equal(anchor[1].split(/<[^>]+>/).join(''), 'WT127');
   assert.match(anchor[1], /<span class="thingy-cite-prefix">WT<\/span>127/);
 });
 
