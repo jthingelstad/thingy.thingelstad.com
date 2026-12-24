@@ -10,10 +10,13 @@ import {
   ComposerPrimitive,
   ErrorPrimitive,
   MessagePrimitive,
+  useAui,
   useAuiState
 } from '@assistant-ui/react';
 import { createChatMessageActions } from '../../shared/thingy-message-actions.ts';
-import { liveActivityStatus } from '../thingy-runtime.ts';
+import { liveActivityStatus, withFeedbackComment } from '../thingy-runtime.ts';
+import { promptDialog } from '../../shared/stores/dialog-store.ts';
+import { MAX_QUESTION_CHARS } from './Composer.tsx';
 import { trackEvent } from '../../shared/thingy-analytics.ts';
 import { Icon } from './Icon.tsx';
 import { ThingyFace } from './ThingyFace.tsx';
@@ -373,6 +376,7 @@ function messageHostOf(event: React.MouseEvent<HTMLButtonElement>) {
 }
 
 export function AssistantMessage() {
+  const aui = useAui();
   return (
     <MessagePrimitive.Root className="librarian-message librarian-message-assistant group flex w-full gap-4 pt-2 pb-3">
       <span className="hidden shrink-0 pt-0.5 md:block">
@@ -447,6 +451,25 @@ export function AssistantMessage() {
             <Tip label="Bad response">
               <ActionBarPrimitive.FeedbackNegative asChild>
                 <button
+                  onClick={(event) => {
+                    // assistant-ui marks the answer as soon as its own click
+                    // runs, so the question comes first: a dialog that is
+                    // canceled sends nothing and marks nothing.
+                    event.preventDefault();
+                    void (async () => {
+                      const comment = await promptDialog({
+                        title: 'What went wrong?',
+                        body: 'Optional, but it helps Jamie tune Thingy.',
+                        icon: 'thumbs-down',
+                        label: 'Your feedback',
+                        multiline: true,
+                        maxLength: 1000,
+                        confirmLabel: 'Send feedback'
+                      });
+                      if (comment === null) return;
+                      withFeedbackComment(comment, () => aui.message.submitFeedback({ type: 'negative' }));
+                    })();
+                  }}
                   type="button"
                   className={`${ACTION_BUTTON} data-submitted:text-error`}
                   aria-label="Bad response"
@@ -546,6 +569,7 @@ export function EditComposer() {
     <ComposerPrimitive.Root className="my-3 w-full rounded-[22px] border-2 border-edge bg-paper p-3.5 shadow-[0_4px_0_var(--thingy-edge)] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-(--thingy-focus)">
       <ComposerPrimitive.Input
         aria-label="Edit message"
+        maxLength={MAX_QUESTION_CHARS}
         className="max-h-[40dvh] w-full resize-none bg-transparent px-1 font-sans text-[18px] text-ink outline-none md:text-[19px]"
       />
       <div className="mt-3 flex justify-end gap-2.5">

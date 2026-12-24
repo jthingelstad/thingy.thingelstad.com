@@ -536,6 +536,9 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
                 </div>
               ) : (
                 <HeaderTitle
+                  // Its own per chat: a title half edited here must not
+                  // rename the chat opened next.
+                  key={activeId}
                   title={headerTitle}
                   canRename={Boolean(activeId)}
                   onRename={async (title) => {

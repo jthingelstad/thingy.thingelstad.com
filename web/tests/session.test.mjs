@@ -141,3 +141,25 @@ test('a code sign-in records the cookie session and keeps no credential in the p
   );
   assert.equal(calls[0].headers.authorization, undefined);
 });
+
+test("signing in as someone else does not keep the last reader's name", async () => {
+  installWindow();
+  global.document = { querySelector: () => null };
+  const session = await import('../src/shared/thingy-session.ts?someone-else');
+  session.persistAuth({ status: 'premium', profile: { preferred_name: 'Alice' } }, 'a@example.com');
+  assert.equal(session.persistAuth({ status: 'active' }, 'a@example.com').preferred_name, 'Alice');
+  const other = session.persistAuth({ status: 'active' }, 'b@example.com');
+  assert.equal(other.preferred_name, '');
+  assert.equal(other.supporting_member, false);
+});
+
+test('signing out on purpose leaves no unsent question in the tab', async () => {
+  const win = installWindow();
+  win.sessionStorage['thingyDraft:new'] = 'private';
+  win.sessionStorage['thingyPendingPrompt'] = 'kept';
+  const removed = [];
+  win.sessionStorage.removeItem = (key) => removed.push(key);
+  const session = await import('../src/shared/thingy-session.ts?drafts');
+  session.clearDrafts();
+  assert.deepEqual(removed, ['thingyDraft:new']);
+});

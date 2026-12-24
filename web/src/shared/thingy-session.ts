@@ -137,7 +137,10 @@ function normalizeModes(modes: unknown): ThingyMode[] {
 function mergeProfile(data: ThingyAuthData = {}, email = ''): LibrarianProfile {
   const emailValue = normalizeEmail(data.email || email);
   if (emailValue) window.localStorage.setItem(userEmailKey, emailValue);
-  const existingProfile = storedProfile();
+  // Whose profile it is goes with it. Without that, signing in as someone else
+  // kept the last reader's name and standing wherever the answer left them out.
+  const stored = storedProfile();
+  const existingProfile = emailValue && stored.email && stored.email !== emailValue ? {} : stored;
   const incomingProfile = data.profile && typeof data.profile === 'object' ? data.profile : {};
   const hasIncomingEntitlements = Array.isArray(data.entitlements) || Array.isArray(incomingProfile.entitlements);
   const incomingEntitlements = Array.isArray(data.entitlements) ? data.entitlements : incomingProfile.entitlements;
@@ -145,6 +148,7 @@ function mergeProfile(data: ThingyAuthData = {}, email = ''): LibrarianProfile {
   const profile = {
     ...existingProfile,
     ...incomingProfile,
+    email: emailValue || existingProfile.email,
     preferred_name: String(incomingProfile.preferred_name || existingProfile.preferred_name || '').trim(),
     status: data.status || incomingProfile.status || existingProfile.status || '',
     supporting_member: hasIncomingEntitlements
@@ -220,6 +224,19 @@ function clearAuth() {
   window.localStorage.removeItem(signedInHintKey);
   window.localStorage.removeItem(userProfileKey);
   sessionConfirmedAt = 0;
+}
+
+// Signing out on purpose takes the unsent questions along: the next person in
+// this tab must not find them. An expired session keeps them (clearAuth does
+// not call this), since the same person is on the way back.
+function clearDrafts() {
+  try {
+    Object.keys(window.sessionStorage)
+      .filter((key) => key.startsWith('thingyDraft:'))
+      .forEach((key) => window.sessionStorage.removeItem(key));
+  } catch {
+    /* storage denied: no drafts either */
+  }
 }
 
 function storedEmail() {
@@ -322,6 +339,7 @@ export {
   holdMemberThanks,
   takeMemberThanks,
   clearAuth,
+  clearDrafts,
   storedEmail,
   storedProfile,
   returnPath,

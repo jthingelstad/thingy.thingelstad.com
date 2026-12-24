@@ -55,7 +55,12 @@ export function Composer({
     if (!storageKey) return;
     if (!textRef.current) {
       try {
-        const draft = window.sessionStorage.getItem(storageKey);
+        let draft = window.sessionStorage.getItem(storageKey);
+        // A question typed as a guest goes along through signing in.
+        if (!draft && storageKey === 'thingyDraft:new') {
+          draft = window.sessionStorage.getItem('thingyDraft:guest');
+          window.sessionStorage.removeItem('thingyDraft:guest');
+        }
         if (draft) aui.composer.setText(draft);
       } catch {
         /* private browsing */

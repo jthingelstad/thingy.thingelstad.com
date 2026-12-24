@@ -425,21 +425,26 @@ export function createThingyHistoryAdapter(binding: ThingyThreadBinding): Thread
   };
 }
 
-export function createThingyFeedbackAdapter(
-  onNegative: (requestId: string) => Promise<string | null>
-): FeedbackAdapter {
+// assistant-ui's feedback carries a thumb and nothing else, and submits in the
+// same call, so the words that go with a thumbs down are held just that long.
+let feedbackComment = '';
+export function withFeedbackComment(comment: string, submit: () => void) {
+  feedbackComment = comment.trim().slice(0, 1000);
+  try {
+    submit();
+  } finally {
+    feedbackComment = '';
+  }
+}
+
+export function createThingyFeedbackAdapter(): FeedbackAdapter {
   return {
     submit(feedback) {
       const custom = (feedback.message.metadata?.custom || {}) as { request_id?: string };
       const requestId = String(custom.request_id || '');
       if (!requestId) return;
+      const comment = feedbackComment;
       void (async () => {
-        let comment = '';
-        if (feedback.type === 'negative') {
-          const value = await onNegative(requestId);
-          if (value === null) return; // dialog canceled: no POST, no event
-          comment = value.trim().slice(0, 1000);
-        }
         const reaction = feedback.type === 'positive' ? 'up' : 'down';
         try {
           const response = await fetch(`${librarianStreamUrl()}/feedback`, {

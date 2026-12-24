@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AssistantRuntimeProvider, ThreadPrimitive, useAui, useAuiState, useLocalRuntime } from '@assistant-ui/react';
-import { promptDialog } from '../../shared/stores/dialog-store.ts';
 import { trackEvent } from '../../shared/thingy-analytics.ts';
 import { isAuthError } from '../../shared/thingy-url.ts';
 import {
@@ -299,24 +298,7 @@ function LoadedThread({
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [binding]);
-  const feedback = useMemo(
-    () =>
-      createThingyFeedbackAdapter(async () => {
-        const value = await promptDialog({
-          title: 'What went wrong?',
-          body: 'Optional, but it helps Jamie tune Thingy.',
-          icon: 'thumbs-down',
-          label: 'Your feedback',
-          multiline: true,
-          maxLength: 1000,
-          confirmLabel: 'Send feedback'
-        });
-        // The adapter tracks feedback_submit after a successful POST; a
-        // canceled dialog must not count (it used to fire even on cancel).
-        return value;
-      }),
-    []
-  );
+  const feedback = useMemo(() => createThingyFeedbackAdapter(), []);
   // History only for existing server conversations: a brand-new thread has
   // nothing to load, and racing an empty async load against a seeded
   // append trips assistant-ui's message repository.
