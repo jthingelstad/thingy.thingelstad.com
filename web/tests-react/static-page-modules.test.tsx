@@ -10,7 +10,8 @@ function loadBody(page: string) {
   const html = readFileSync(resolve(__dirname, '..', page), 'utf8');
   const body = html.slice(html.indexOf('<body'), html.lastIndexOf('</body>'));
   // Drop the boot script: the test wires the module itself.
-  document.body.innerHTML = body.slice(body.indexOf('>') + 1).replace(/<script[^>]*><\/script>/g, '');
+  document.body.innerHTML = body.slice(body.indexOf('>') + 1);
+  document.body.querySelectorAll('script').forEach((script) => script.remove());
 }
 
 beforeEach(() => vi.useFakeTimers());
