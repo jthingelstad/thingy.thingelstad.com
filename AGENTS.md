@@ -145,9 +145,8 @@ The dev server proxies `/api` to the live Librarian (see `librarianProxy` in
 `vite.config.ts`), which keeps cookie sign-in same-origin on localhost.
 Export `THINGY_WEB_ORIGIN_TOKEN` (from the librarian repo `.env`) so the
 proxy stamps the origin marker cookie-authenticated calls require. The
-legacy absolute-URL flow (`LIBRARIAN_API_URL="https://librarian..."`) still
-works Bearer-only until the 2026-09-15 legacy-token sweep; port `8080` is
-the CORS-approved port for it.
+browser sends no `Authorization` header: the pre-cookie token and its
+migration were removed on 2026-12-24.
 
 Web browser smoke test, with the local server already running on port `8080`:
 

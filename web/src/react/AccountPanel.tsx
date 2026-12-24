@@ -92,7 +92,7 @@ function ProfileModal({
     void (async () => {
       setBusyAction('load');
       try {
-        const data = await session.postJson('/memory', { action: 'get' }, session.authHeaders());
+        const data = await session.postJson('/memory', { action: 'get' }, {});
         if (data.profile) {
           setViewProfile(session.mergeProfile(data, email));
           setAccountOverview(data.account || {});
@@ -139,7 +139,7 @@ function ProfileModal({
     setBusyAction('delete_profile');
     setProfileError('');
     try {
-      await session.postJson('/memory', { action: 'delete_profile' }, session.authHeaders());
+      await session.postJson('/memory', { action: 'delete_profile' }, {});
       onProfileDeleted();
     } catch (error) {
       setProfileError(errorMessage(error, 'Thingy could not delete this profile right now.'));

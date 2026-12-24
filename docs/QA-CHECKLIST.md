@@ -29,7 +29,8 @@ cd web
 THINGY_SMOKE_URL=http://localhost:8080 npm run smoke
 ```
 
-Real API QA, with the local server already running and `LIBRARIAN_API_URL`,
+Real API QA, with the local server already running (built with
+`LIBRARIAN_API_URL=/api`, so the session cookie is same-origin) and `LIBRARIAN_API_URL`,
 `LIBRARIAN_STREAM_URL`, and either `THINGY_SESSION_TOKEN` or a Fastmail JMAP
 token exported:
 

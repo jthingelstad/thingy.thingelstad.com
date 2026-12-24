@@ -93,7 +93,7 @@ export function useAgentWelcome(guest: boolean, seeded: boolean) {
           controller,
           timeoutMs: AGENT_SETUP_TIMEOUT_MS,
           abortMessage: 'welcome timeout',
-          headers: session.authHeaders(),
+          headers: {},
           payload: { scope: 'all', mode: 'thingy' }
         });
         await readStream(response, (eventName, data) => {

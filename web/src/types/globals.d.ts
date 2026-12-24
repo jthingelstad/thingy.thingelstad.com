@@ -113,10 +113,6 @@ interface ThingyChatState {
   preferredName: string;
 }
 
-interface ThingyTokenPayload {
-  exp?: number;
-}
-
 interface ThingyRequestOptions {
   baseUrl?: string;
   path?: string;

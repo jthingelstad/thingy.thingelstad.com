@@ -3,7 +3,6 @@ import { librarianApiUrl } from './thingy-config.ts';
 import { contractRequestHeaders } from './thingy-contracts.ts';
 import { postJsonRequest } from './thingy-http.ts';
 
-const storageKey = 'weeklyThingLibrarianToken';
 // Non-sensitive signed-in hint. The real session is an HttpOnly cookie the
 // page cannot read; this only lets the shell render optimistically and lets
 // tabs notice each other's sign-in state. Never treated as a credential.
@@ -34,46 +33,8 @@ function normalizeEmail(value: unknown): string {
     .toLowerCase();
 }
 
-// Legacy localStorage token accessor. Kept only for the migration shim and
-// Bearer fallback while pre-cookie sessions roll through (remove after
-// 2026-09-15: by then every 9-day session has either migrated or expired).
-function token() {
-  return window.localStorage.getItem(storageKey) || '';
-}
-
 function sessionActive(): boolean {
-  if (window.localStorage.getItem(signedInHintKey)) return true;
-  return Boolean(token()) && !legacyTokenExpired();
-}
-
-function tokenPayload(value?: string): ThingyTokenPayload | null {
-  const encoded = String(value || token()).split('.')[0] || '';
-  if (!encoded) return null;
-  try {
-    const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
-    return JSON.parse(window.atob(padded)) as ThingyTokenPayload;
-  } catch (error) {
-    return null;
-  }
-}
-
-function legacyTokenExpired(value?: string, skewSeconds = 60): boolean {
-  const payload = tokenPayload(value || token());
-  const expiresAt = Number((payload && payload.exp) || 0);
-  return !expiresAt || expiresAt <= Math.floor(Date.now() / 1000) + skewSeconds;
-}
-
-// Legacy Bearer attach: only meaningful while an un-migrated localStorage
-// token exists. Cookie sessions send no auth header - the cookie rides along
-// on every same-origin request.
-function authHeaders(): Record<string, string> {
-  const legacy = token();
-  if (legacy && legacyTokenExpired(legacy)) {
-    window.localStorage.removeItem(storageKey);
-    return {};
-  }
-  return legacy ? { authorization: `Bearer ${legacy}` } : {};
+  return Boolean(window.localStorage.getItem(signedInHintKey));
 }
 
 async function postJson(
@@ -92,10 +53,8 @@ async function postJson(
   });
 }
 
-// Confirm (and slide) the session with the server. Handles the one-time
-// legacy migration: a pre-cookie localStorage token is exchanged via
-// refresh_session, the server answers with the HttpOnly cookie, and the
-// stored token is deleted. Cookie sessions use the 'session' probe. The
+// Confirm (and slide) the session with the server, with the 'session'
+// probe: the HttpOnly cookie rides along on the same-origin request. The
 // email rides along (self-bound server-side) so entitlements re-verify
 // instead of silently decaying. Returns the parsed payload or null.
 let sessionConfirmedAt = 0;
@@ -104,8 +63,7 @@ let inFlightRefresh: Promise<ThingyApiResponse | null> | null = null;
 let lastRefreshUnreachable = false;
 
 // Deduped: chat bootstrap fires the profile refresh and the conversation
-// gate concurrently, and two racing refresh_session exchanges could sign
-// out the session they just migrated.
+// gate concurrently; one probe answers both.
 async function refreshAuth() {
   if (!inFlightRefresh) {
     inFlightRefresh = performRefresh().finally(() => {
@@ -117,20 +75,7 @@ async function refreshAuth() {
 
 async function performRefresh(): Promise<ThingyApiResponse | null> {
   lastRefreshUnreachable = false;
-  const legacy = token();
   try {
-    if (legacy && !legacyTokenExpired(legacy)) {
-      const data = await postJson(
-        '/auth',
-        { action: 'refresh_session', email: storedEmail() || undefined },
-        { authorization: `Bearer ${legacy}` }
-      );
-      if (!data || !data.token) return null;
-      window.localStorage.removeItem(storageKey);
-      persistAuth(data, storedEmail());
-      return data;
-    }
-    if (legacy) window.localStorage.removeItem(storageKey);
     const data = await postJson('/auth', { action: 'session', email: storedEmail() || undefined }, {});
     if (!data || data.authenticated !== true) {
       window.localStorage.removeItem(signedInHintKey);
@@ -142,8 +87,7 @@ async function performRefresh(): Promise<ThingyApiResponse | null> {
   } catch (error) {
     const status = Number((error as { status?: number })?.status || 0);
     if (status === 401 || status === 403) {
-      // Definitive rejection: the credential is dead.
-      window.localStorage.removeItem(storageKey);
+      // Definitive rejection: the session is dead.
       window.localStorage.removeItem(signedInHintKey);
       sessionConfirmedAt = 0;
       return null;
@@ -179,11 +123,9 @@ async function requireSession() {
   throw error;
 }
 
-// Read headers AFTER confirmation: migrating a legacy session replaces
-// its Bearer credential with a cookie during ensureSession().
 async function postSessionJson(path: string, payload: unknown): Promise<ThingyApiResponse> {
   await requireSession();
-  return postJson(path, payload, authHeaders());
+  return postJson(path, payload, {});
 }
 
 function normalizeModes(modes: unknown): ThingyMode[] {
@@ -231,10 +173,6 @@ function updateStoredProfile(patch: Partial<LibrarianProfile> = {}): LibrarianPr
 // deliberately NOT stored (cookie-era clients never persist a credential).
 function persistAuth(data: ThingyAuthData, email: string): LibrarianProfile | null {
   if (!data) return null;
-  // A fresh cookie supersedes every legacy credential, including an
-  // expired token left behind when the reader signs in again. Otherwise
-  // that stale Bearer header wins over the valid cookie on the server.
-  window.localStorage.removeItem(storageKey);
   window.localStorage.setItem(signedInHintKey, '1');
   sessionConfirmedAt = Date.now();
   return mergeProfile(data, email);
@@ -279,7 +217,6 @@ function clearAuth() {
   } catch (error) {
     /* ignored */
   }
-  window.localStorage.removeItem(storageKey);
   window.localStorage.removeItem(signedInHintKey);
   window.localStorage.removeItem(userProfileKey);
   sessionConfirmedAt = 0;
@@ -368,15 +305,12 @@ function signInUrl(returnTo = ''): string {
 }
 
 export {
-  storageKey,
   signedInHintKey,
   userEmailKey,
   pendingReturnParamsKey,
   apiUrl,
   normalizeEmail,
-  token,
   sessionActive,
-  authHeaders,
   postJson,
   postSessionJson,
   refreshAuth,

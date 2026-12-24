@@ -435,7 +435,7 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
       }
     }
     function onStorage(event: StorageEvent) {
-      if (event.key !== null && event.key !== session.signedInHintKey && event.key !== session.storageKey) return;
+      if (event.key !== null && event.key !== session.signedInHintKey) return;
       const nowSignedIn = session.sessionActive();
       // Signed out (or in) from another tab: reload into the right mode.
       if (nowSignedIn !== signedIn) window.location.reload();
