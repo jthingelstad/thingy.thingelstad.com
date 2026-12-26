@@ -37,7 +37,19 @@ jobs:
 
       - run: npm ci
 
+      # Checked out, not fetched from raw.githubusercontent.com: that answered
+      # the runners 503 for the checksum on 2026-12-25 and 12-26, which read as drift.
+      - uses: actions/checkout@v7
+        with:
+          repository: jthingelstad/librarian-thing
+          ref: main
+          path: librarian-thing
+          sparse-checkout: apps/librarian/contracts
+          persist-credentials: false
+
       - name: Vendored contract matches librarian-thing main
+        env:
+          LIBRARIAN_CONTRACT_SOURCE: ../librarian-thing/apps/librarian/contracts/librarian-api.json
         run: npm run contract:check
 
       - name: Thingy's stills are published and registered at his home
