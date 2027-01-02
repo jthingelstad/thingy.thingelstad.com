@@ -33,34 +33,13 @@ function profileNumber(value: unknown) {
   return Number.isFinite(count) ? count : 0;
 }
 
-function formatDurationParts(milliseconds: number) {
-  const minutes = Math.max(0, Math.floor(milliseconds / 60000));
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  const remainingMinutes = minutes % 60;
-  const parts: string[] = [];
-  if (days) parts.push(`${formatCount(days)} day${days === 1 ? '' : 's'}`);
-  if (hours && parts.length < 2) parts.push(`${hours} hour${hours === 1 ? '' : 's'}`);
-  if (!parts.length && remainingMinutes) parts.push(`${remainingMinutes} minute${remainingMinutes === 1 ? '' : 's'}`);
-  return parts.length ? parts.join(', ') : 'Less than a minute';
-}
-
-export function formatActiveSpan(startValue: unknown, endValue: unknown) {
-  const start = new Date(String(startValue || '').trim());
-  const end = new Date(String(endValue || '').trim());
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 'Just getting started';
-  return formatDurationParts(Math.max(0, end.getTime() - start.getTime()));
-}
-
 export function formatProfileActivity(accountOverview: LibrarianAccountOverview = {}, profile: LibrarianProfile = {}) {
   const totalTurns = profileNumber(accountOverview.memory_turn_count ?? profile.turn_count);
   const conversationCount = profileNumber(accountOverview.conversation_count);
   const conversationTurns = profileNumber(accountOverview.conversation_turn_count);
-  const first = totalTurns
-    ? `You and Thingy have traded ${formatProfileCount(totalTurns, 'turn')}.`
-    : 'No turns together yet.';
+  const first = totalTurns ? `You've asked Thingy ${formatProfileCount(totalTurns, 'question')}.` : 'No questions yet.';
   const second = conversationCount
-    ? `${formatProfileCount(conversationCount, 'saved conversation')} holding ${formatProfileCount(conversationTurns, 'turn')}.`
+    ? `${formatProfileCount(conversationCount, 'saved conversation')} holding ${formatProfileCount(conversationTurns, 'question')}.`
     : 'No saved conversations yet.';
   return `${first} ${second}`;
 }
@@ -81,12 +60,12 @@ export function formatDailyQuota(accountOverview: LibrarianAccountOverview = {})
   const tokens = Number(quota.tokens_today || 0);
   if (quota.unlimited) {
     if (!turns) return 'Quiet so far today - and no limits on the owner account.';
-    return `${formatCount(turns)} chat turn${turns === 1 ? '' : 's'} · ${formatTokensUsed(tokens)} today. No limits on the owner account.`;
+    return `${formatCount(turns)} question${turns === 1 ? '' : 's'} · ${formatTokensUsed(tokens)} today. No limits on the owner account.`;
   }
   const used = Number(quota.chat_used || 0);
   const max = Number(quota.chat_max || 0);
   if (!max) return '';
-  const parts = [`${formatCount(used)} of ${formatCount(max)} chat turns`];
+  const parts = [`${formatCount(used)} of ${formatCount(max)} questions`];
   if (tokens > 0) parts.push(formatTokensUsed(tokens));
   return `${parts.join(' · ')} used today. Resets at midnight UTC.`;
 }
@@ -120,7 +99,7 @@ export function usageMeters(accountOverview: LibrarianAccountOverview = {}): Usa
   const used = Number(quota.chat_used || 0);
   const max = Number(quota.chat_max || 0);
   if (!max) return [];
-  meters.push(meter('chat', 'Chat turns', used, max));
+  meters.push(meter('chat', 'Questions', used, max));
   return meters;
 }
 
@@ -128,7 +107,6 @@ export function formatChatModel(accountOverview: LibrarianAccountOverview = {}, 
   const model = accountOverview.chat_model;
   const label = String(model?.label || '').trim();
   if (!label) return '';
-  if (model?.premium && supporting) return `${label} — premium model, included with your membership`;
-  if (model?.premium) return `${label} — premium model`;
+  if (model?.premium && supporting) return `${label}, a thank-you for being a Supporting Member`;
   return label;
 }

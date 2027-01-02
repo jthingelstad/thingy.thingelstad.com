@@ -255,7 +255,7 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
   }, [activeId, guest]);
 
   useEffect(() => {
-    document.title = activeId && headerTitle !== 'New chat' ? `${headerTitle} — Thingy` : 'Chat — Thingy';
+    document.title = activeId && headerTitle !== 'New chat' ? `${headerTitle} - Thingy` : 'Chat - Thingy';
   }, [activeId, headerTitle]);
 
   useEffect(() => {
@@ -312,7 +312,7 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
       shared
         ? {
             title: 'This conversation is shared',
-            body: 'Anyone with the link can read it. Refreshing keeps the same link and picks up the latest messages; stopping makes the link dead immediately.',
+            body: 'Anyone with the link can read it. Refresh it to add your latest messages. The link stays the same. If you stop sharing, the link stops working right away.',
             confirmLabel: 'Refresh & copy link',
             altLabel: 'Stop sharing',
             icon: 'link'
@@ -342,7 +342,7 @@ export function ChatApp({ initial }: { initial: ChatInitial }) {
       invalidateConversations();
       await confirmDialog({
         title: 'Sharing stopped',
-        body: 'The link is dead. Anyone who opens it now sees "closed up."',
+        body: "The link doesn't work anymore.",
         confirmLabel: 'Done',
         hideCancel: true,
         face: 'idle'

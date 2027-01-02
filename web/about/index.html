@@ -66,8 +66,8 @@
           <h1 id="about-title" class="thingy-h1">About Thingy<span class="dot" aria-hidden="true">.</span></h1>
           <p class="thingy-lede">
             Thingy is Jamie Thingelstad&rsquo;s sidekick, an AI agent and the librarian for his public archive. Ask him
-            about more than twenty years of Jamie&rsquo;s writing and he answers with citations back to the original posts
-            and issues &mdash; in chat here, or inside your own AI via MCP.
+            about more than twenty years of Jamie&rsquo;s writing and he&rsquo;ll show you the posts and issues
+            his answer came from. You can ask him here, or connect the archive to your own AI.
           </p>
           <p class="thingy-prose">
             Thingy&rsquo;s home is <a href="https://thingy.thingelstad.xyz/?ref=thingy-about">thingy.thingelstad.xyz</a>: meet
@@ -85,14 +85,12 @@
       <section class="thingy-wrap thingy-section" aria-labelledby="short-title">
         <div class="thingy-paper-card thingy-nutshell">
           <div class="thingy-section-head">
-            <p class="thingy-kicker">In a nutshell</p>
             <h2 id="short-title" class="thingy-h2">The short version</h2>
           </div>
           <div class="thingy-nutshell-body">
             <p>
-              Jamie has published continuously since {{archive.blog.since}}: a blog, a weekly newsletter, and a podcast. Thingy has read
-              all of it. Instead of scrolling archives or hoping a search engine indexed the right post, you ask a
-              question &mdash;
+              Jamie has been publishing since {{archive.blog.since}}: a blog, a newsletter, and now a podcast. Thingy has
+              read all of it. Ask him something like:
             </p>
             <ul class="thingy-asks" aria-label="Example questions">
             <li><a class="thingy-ask" href="/chat/?prompt=when%20did%20Jamie%20first%20write%20about%20Ethereum%3F">&ldquo;when did Jamie first write about Ethereum?&rdquo;</a></li>
@@ -100,8 +98,13 @@
             <li><a class="thingy-ask" href="/chat/?prompt=what%20was%20Jamie%20reading%20in%202019%3F">&ldquo;what was Jamie reading in 2019?&rdquo;</a></li>
             </ul>
             <p>
-              &mdash; and Thingy finds the sources, quotes them, and links you to the originals. He only knows the
-              published archive and holds no private data. Weekly Thing subscribers sign in with just their email.
+              He finds where Jamie wrote about it, quotes it, and links to it. He only knows the published archive. Weekly
+              Thing subscribers sign in with just their email.
+            </p>
+            <p>
+              If you sign in, Thingy saves your conversations so you can come back to them. An AI check looks them over
+              for bad answers, and Jamie or one of his agents may read one to fix a problem. You can delete a
+              conversation, or your whole profile, whenever you like.
             </p>
           </div>
         </div>
@@ -131,7 +134,7 @@
           <li class="thingy-pocket">
             <span class="thingy-pocket-label">Photos</span>
             <span class="thingy-pocket-number">{{archive.photos}}</span>
-            <span class="thingy-pocket-text">indexed images</span>
+            <span class="thingy-pocket-text">photos</span>
           </li>
           <li class="thingy-pocket">
             <span class="thingy-pocket-label">Links</span>
@@ -194,12 +197,40 @@
               </dl>
             </div>
           </li>
+          <li class="thingy-source">
+            <div class="thingy-source-band is-xyz" aria-hidden="true">
+              <span class="thingy-family-url">thingelstad.xyz</span>
+              <span class="thingy-family-cover">Things I&rsquo;ve built</span>
+            </div>
+            <div class="thingy-source-body">
+              <p class="thingy-kicker">Source</p>
+              <h3><a href="{{site.xyz.url}}?ref=thingy-about">{{site.xyz.name}}</a></h3>
+              <dl>
+                <dt>Contents</dt>
+                <dd>Jamie&rsquo;s projects, active and retired</dd>
+              </dl>
+            </div>
+          </li>
+          <li class="thingy-source">
+            <div class="thingy-source-band is-links" aria-hidden="true">
+              <span class="thingy-family-url">links.thingelstad.xyz</span>
+              <span class="thingy-family-cover">Linking Things</span>
+            </div>
+            <div class="thingy-source-body">
+              <p class="thingy-kicker">Source</p>
+              <h3><a href="{{site.links.url}}?ref=thingy-about">{{site.links.name}}</a></h3>
+              <dl>
+                <dt>Contents</dt>
+                <dd>Every public link Jamie has saved</dd>
+                <dt>Span</dt>
+                <dd>2005 &ndash; today</dd>
+              </dl>
+            </div>
+          </li>
         </ul>
         <p class="thingy-prose">
-          Beyond the text, the corpus carries structure: a link graph across every source, a photo index built from alt
-          text and captions, the newsletter&rsquo;s <em>Currently</em> entries (what Jamie was reading, playing, and
-          watching, year by year), and cross-references between blog posts and the issues that featured them. New posts
-          and issues flow in automatically as they publish.
+          He also knows which posts and issues link to each other, what&rsquo;s in the photos, and what Jamie was reading,
+          playing and watching each year.
         </p>
       </section>
 
@@ -216,13 +247,10 @@
               <span class="thingy-kicker">Piece one</span>
             </div>
             <p>
-              <strong><a href="https://github.com/jthingelstad/librarian-thing">librarian-thing</a></strong> &mdash; the
-              brain. A corpus pipeline (Python) builds embedded, chunked indexes of every source; a serverless API (Node
-              on AWS Lambda) answers from them. Retrieval is hybrid: full-text keyword search (SQLite FTS5) and semantic embeddings fused
-              with reciprocal-rank fusion, then reranked. An agentic loop (Claude, through the Anthropic API) plans tool calls,
-              gathers evidence, and writes cited answers. Filtering runs through a single canonical matcher with declared
-              semantics &mdash; whole-token exact, contiguous phrase, opt-in stemming &mdash; enforced by an eval suite of
-              850+ invariants and known-answer fixtures that runs on every deploy and blocks it on failure.
+              <strong><a href="https://github.com/jthingelstad/librarian-thing">librarian-thing</a></strong> is the brain.
+              It searches everything two ways, by the words and by the meaning, and puts the best matches first. Then
+              Claude reads them, looks up more if it needs to, and writes the answer with its sources. It&rsquo;s Python
+              and Node, and it runs on AWS Lambda.
             </p>
           </article>
           <article class="thingy-paper-card thingy-piece">
@@ -232,125 +260,44 @@
             </div>
             <p>
               <strong><a href="https://github.com/jthingelstad/thingy.thingelstad.com">thingy.thingelstad.com</a></strong>
-              &mdash; this site. A static React app built on assistant-ui, served from a private S3 bucket behind
-              CloudFront, calling the Librarian same-origin. It streams answers over server-sent events, renders
-              citations and inline photos, and handles the email sign-in flow; the session itself lives in an HttpOnly
-              cookie no script can read.
+              is this site: the chat, the sign-in and these pages. It&rsquo;s a React app.
             </p>
           </article>
         </div>
 
-        <figure class="thingy-pipeline">
-          <figcaption class="thingy-kicker">The answer pipeline</figcaption>
-          <p class="sr-only flow">
-            question &rarr; preflight &rarr; agent loop &rarr; [ lexical &oplus; semantic &rarr; RRF &rarr; rerank ]
-            &times; tools &rarr; cited answer
-          </p>
-          <div class="thingy-pipeline-row" aria-hidden="true">
-            <span class="pill">question</span><span class="arr">&rarr;</span> <span class="pill">preflight</span
-            ><span class="arr">&rarr;</span> <span class="pill is-navy">agent loop</span><span class="arr">&rarr;</span>
-            <span class="thingy-pipeline-loop"
-              ><span class="bracket">[</span> <span class="pill is-flat">lexical</span><span class="op">&oplus;</span>
-              <span class="pill is-flat">semantic</span><span class="arr">&rarr;</span>
-              <span class="pill is-flat is-rrf">RRF</span><span class="arr">&rarr;</span>
-              <span class="pill is-flat">rerank</span> <span class="bracket">]</span>
-              <span class="pill is-brass">&times; tools</span></span
-            >
-            <span class="arr">&rarr;</span> <span class="pill is-answer">cited answer</span>
-          </div>
-        </figure>
-
         <div class="thingy-two-up">
           <p>
-            The same tool registry that powers this chat is published as an <strong>MCP server</strong>, the
-            thingelstad.com MCP, at <code>mcp.thingelstad.com/mcp</code>. It has its own home at
-            <a href="https://mcp.thingelstad.com/?ref=thingy-about">mcp.thingelstad.com</a>, with its own OAuth&nbsp;2.1 sign-in for Weekly Thing
-            subscribers, separate from Thingy&rsquo;s, so Claude, ChatGPT, Codex, or any MCP client can use the archive
-            with the exact tools Thingy uses &mdash; searching, topic history, quote finding, photo search, claim
-            checking, and more. <a href="https://mcp.thingelstad.com/connect/?ref=thingy-about">Connection instructions&nbsp;&rarr;</a>
+            You can use the same tools in Claude, ChatGPT, Codex, or any other AI that takes MCP. That&rsquo;s the
+            thingelstad.com MCP. It has <a href="https://mcp.thingelstad.com/?ref=thingy-about">its own site</a> and its own
+            sign-in for Weekly Thing readers.
+            <a href="https://mcp.thingelstad.com/connect/?ref=thingy-about">Connection instructions&nbsp;&rarr;</a>
             &middot; <a href="https://mcp.thingelstad.com/tools/?ref=thingy-about">Every tool&nbsp;&rarr;</a>
           </p>
           <p>
-            And while you are signed in here, the chat page registers those same archive tools with your
-            <strong>browser&rsquo;s model context</strong> (the emerging WebMCP standard, in beta) &mdash; an agent
-            operating in your browser can search the archive through your own session with no setup at all.
+            If an AI agent is working in your browser while you&rsquo;re signed in, it can use these tools too, with no
+            setup. This uses WebMCP, which is still in beta.
           </p>
         </div>
 
         <aside class="thingy-trust" aria-labelledby="trust-title">
           <div class="thingy-trust-head">
             <span class="thingy-icon-tile is-paper" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6Z" /><path d="m9 12 2 2 4-4" /></svg></span>
-            <p class="thingy-kicker">850+ fixtures</p>
-            <h3 id="trust-title">Trust, tested adversarially</h3>
+            <h3 id="trust-title">How we check him</h3>
           </div>
           <p>
-            When the MCP server launched, an AI agent spent eight review rounds trying to break the tools &mdash; and its
-            findings shaped the architecture. Matching semantics now live in
-            <a href="https://github.com/jthingelstad/librarian-thing/blob/main/apps/librarian/MATCHER.md"
-              >one canonical component with a written spec</a
-            >: whole-token matching (so &ldquo;ENS&rdquo; can never match &ldquo;sense&rdquo;), contiguous phrases,
-            opt-in stemming that can&rsquo;t cross word boundaries. Every answer&rsquo;s evidence carries the exact
-            matched text at its actual offset, so claims are verifiable down to the span. A suite of 850+ fixtures and
-            invariants runs on every deploy and blocks it on failure &mdash; including known answers pinned against the
-            archive itself, like &ldquo;the first Ethereum mention is issue 17, September 2017.&rdquo;
+            Every time we change Thingy, more than 17,000 automatic checks run first, and if one fails the change
+            doesn&rsquo;t go out. Some have known answers, like &ldquo;the first Ethereum mention is issue 17, September
+            2017.&rdquo;
           </p>
         </aside>
       </section>
 
       <section class="thingy-wrap thingy-section" aria-labelledby="team-title">
         <div class="thingy-section-head">
-          <p class="thingy-kicker">The staff</p>
-          <h2 id="team-title" class="thingy-h2">The archive maintains itself</h2>
+          <h2 id="team-title" class="thingy-h2">Keeping it up to date</h2>
           <p>
-            Thingy&rsquo;s upkeep runs on a small team of AI objective owners &mdash; the
-            <a href="https://github.com/jthingelstad/librarian-thing/tree/main/AGENT-TEAM">AGENT-TEAM</a> &mdash; each
-            accountable for an outcome, not a task list:
-          </p>
-        </div>
-        <ul class="thingy-staff-list">
-          <li class="thingy-staff">
-            <span class="thingy-staff-clip" aria-hidden="true"></span>
-            <div class="thingy-staff-head" aria-hidden="true">
-              <svg class="thingy-face thingy-face-animated" width="64" height="51" viewBox="0 0 116 92" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="113" height="89" rx="31.5" fill="var(--thingy-bezel)" stroke="var(--thingy-edge)" stroke-width="3" /><rect x="9" y="9" width="98" height="74" rx="24" fill="var(--thingy-screen)" /><g fill="none" stroke="var(--thingy-mint)" stroke-width="4" stroke-linecap="round"><g class="thingy-face-blink"><path d="M27 42a9 9 0 0 1 18 0" /><path d="M71 42a9 9 0 0 1 18 0" /></g><path d="M45 50q13 14 26 0" /></g></svg>
-              <span>AGENT-TEAM</span>
-            </div>
-            <div class="thingy-staff-body">
-              <h3>Run the Librarian</h3>
-              <p>keeps the API, MCP surface, and deploys healthy, observable, and cheap.</p>
-              <p class="thingy-staff-foot"><span class="thingy-cadence cadence"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18" /><path d="M8 3v4" /><path d="M16 3v4" /></svg>Daily</span></p>
-            </div>
-          </li>
-          <li class="thingy-staff">
-            <span class="thingy-staff-clip" aria-hidden="true"></span>
-            <div class="thingy-staff-head" aria-hidden="true">
-              <svg class="thingy-face" width="64" height="51" viewBox="0 0 116 92" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="113" height="89" rx="31.5" fill="var(--thingy-bezel)" stroke="var(--thingy-edge)" stroke-width="3" /><rect x="9" y="9" width="98" height="74" rx="24" fill="var(--thingy-screen)" /><g fill="none" stroke="var(--thingy-mint)" stroke-width="4" stroke-linecap="round"><path d="M29 41a9 9 0 0 1 18 0" /><path d="M73 35h14" /><path d="M41 47q17 21 34 0" /></g></svg>
-              <span>AGENT-TEAM</span>
-            </div>
-            <div class="thingy-staff-body">
-              <h3>Library Agent</h3>
-              <p>keeps the library whole and true, builds the corpora and link graph from it, and looks after the blog&rsquo;s categories, alt text and Featured posts.</p>
-              <p class="thingy-staff-foot"><span class="thingy-cadence cadence"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18" /><path d="M8 3v4" /><path d="M16 3v4" /></svg>Daily</span></p>
-            </div>
-          </li>
-          <li class="thingy-staff">
-            <span class="thingy-staff-clip" aria-hidden="true"></span>
-            <div class="thingy-staff-head" aria-hidden="true">
-              <svg class="thingy-face" width="64" height="51" viewBox="0 0 116 92" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="113" height="89" rx="31.5" fill="var(--thingy-bezel)" stroke="var(--thingy-edge)" stroke-width="3" /><rect x="9" y="9" width="98" height="74" rx="24" fill="var(--thingy-screen)" /><circle cx="40.5" cy="38" r="5.5" fill="var(--thingy-mint)" /><circle cx="75.5" cy="38" r="5.5" fill="var(--thingy-mint)" /><rect x="48" y="55.5" width="20" height="4" rx="2" fill="var(--thingy-mint)" /></svg>
-              <span>AGENT-TEAM</span>
-            </div>
-            <div class="thingy-staff-body">
-              <h3>Improve Thingy</h3>
-              <p>reads real conversations (privately, in aggregate) and turns evidence into fixes with regression fixtures.</p>
-              <p class="thingy-staff-foot"><span class="thingy-cadence cadence"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg>Every 3 days</span></p>
-            </div>
-          </li>
-        </ul>
-        <div class="thingy-note">
-          <span class="thingy-icon-tile is-small" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg></span>
-          <p>
-            Each run measures from live evidence, fixes at the source, pins the fix with a test, and a healthy no-op is a
-            successful run. Human decisions &mdash; anything reader-visible, schema-changing, or irreversible &mdash;
-            still go to Jamie.
+            Every morning a job collects Jamie&rsquo;s new posts, issues, links and photos, and Thingy can answer from them
+            once it&rsquo;s done. Jamie decides on anything readers will notice.
           </p>
         </div>
       </section>
@@ -366,21 +313,21 @@
               <span class="thingy-kicker">Rule 01</span>
               <span class="thingy-icon-tile is-small" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
             </div>
-            <p>The archive is Jamie&rsquo;s public writing; personal data stays out by construction.</p>
+            <p>The archive is only what Jamie has published.</p>
           </li>
           <li class="thingy-rule-card">
             <div class="thingy-rule-head">
               <span class="thingy-kicker">Rule 02</span>
               <span class="thingy-icon-tile is-small" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 16a8 8 0 1 1 16 0" /><path d="m12 16 4-5" /><path d="M3 20h18" /></svg></span>
             </div>
-            <p>Every reader has daily budgets for chat and tool calls (doubled for <a href="https://weekly.thingelstad.com/members/?ref=thingy-about">Supporting Members</a>).</p>
+            <p>There&rsquo;s a daily limit on questions. <a href="https://weekly.thingelstad.com/members/?ref=thingy-about">Supporting Members</a> get twice as many.</p>
           </li>
           <li class="thingy-rule-card">
             <div class="thingy-rule-head">
               <span class="thingy-kicker">Rule 03</span>
               <span class="thingy-icon-tile is-small" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M7 7h4v4c0 2.5-1.5 4.5-4 5" /><path d="M14 7h4v4c0 2.5-1.5 4.5-4 5" /></svg></span>
             </div>
-            <p>Answers cite their sources; evidence carries the exact matched text so claims are checkable.</p>
+            <p>Every answer shows its sources, so you can check it.</p>
           </li>
         </ul>
       </section>

@@ -183,7 +183,7 @@ function ActivityPart(props: { text: string }) {
     <details className="thingy-aui-activity group/act mb-2">
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-xl pr-2 text-[14px] font-semibold text-meta select-none hover:text-ink [&::-webkit-details-marker]:hidden">
         <span className="inline-block transition-transform group-open/act:rotate-90">›</span>
-        Archive work{' '}
+        In the stacks{' '}
         <span className="font-normal">
           · {lines.length} step{lines.length === 1 ? '' : 's'}
         </span>
@@ -459,7 +459,7 @@ export function AssistantMessage() {
                     void (async () => {
                       const comment = await promptDialog({
                         title: 'What went wrong?',
-                        body: 'Optional, but it helps Jamie tune Thingy.',
+                        body: "You don't have to say, but it helps Jamie make Thingy better.",
                         icon: 'thumbs-down',
                         label: 'Your feedback',
                         multiline: true,

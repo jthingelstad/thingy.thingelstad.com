@@ -62,7 +62,8 @@ static HTML for SEO. Other surfaces are
 sign-in, account, and the public shared-conversation page (`/c/<token>`,
 one shell for every token; the CloudFront function rewrites the path and the
 page fetches `/api/share/<token>`), plus the static content page `/about/`
-(what Thingy is, the archive inventory, architecture, and the AGENT-TEAM).
+(what Thingy is, what's in the archive, how he works, and what happens to
+conversations).
 The thingelstad.com MCP moved to its own home on 2026-12-06
 (`https://mcp.thingelstad.com/`, its own repository, sign-in and accounts):
 the old `/connect/` and `/connect/reference/` answer with a 301 from the

@@ -637,19 +637,6 @@
   color: var(--thingy-on-tangerine);
 }
 
-/* Dashed note rows (MCP prompts, the staff note). */
-.thingy-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 16px 20px;
-  border: 2px dashed var(--thingy-rule);
-  border-radius: 16px;
-  color: var(--thingy-body);
-  font-size: 18px;
-}
-
 /* Arrow links ("Connect an assistant ->"). */
 .thingy-arrow-link {
   display: inline-flex;

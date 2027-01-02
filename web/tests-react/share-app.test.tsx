@@ -147,7 +147,7 @@ test('the owner sees open-the-original instead of a composer', async () => {
     )
   );
   render(<ShareApp token="shr_owntoken" />);
-  await screen.findByText(/This is your shared conversation/);
+  await screen.findByText(/You shared this/);
   const original = screen.getByRole('link', { name: 'Open the original' });
   expect(original.getAttribute('href')).toBe('/chat/?conversation=conv-9');
   expect(screen.queryByPlaceholderText('Ask Thingy…')).toBeNull();
