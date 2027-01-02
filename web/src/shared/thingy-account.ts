@@ -42,7 +42,7 @@ async function savePreferredName(
   normalizeName: (value: unknown) => string = normalizePreferredName
 ) {
   const nextName = normalizeName(name);
-  if (!nextName) throw new Error('Enter a name Thingy should use.');
+  if (!nextName) throw new Error('What should Thingy call you?');
   const data = await session.postJson('/auth', { action: 'update_profile', preferred_name: nextName }, {});
   const savedName = String(data?.profile?.preferred_name || '').trim();
   if (savedName.toLowerCase() !== nextName.toLowerCase()) {
