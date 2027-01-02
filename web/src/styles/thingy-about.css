@@ -33,7 +33,7 @@
 /* Source cards: a 150px band in the source's colour over a dl. */
 .thingy-sources {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 24px;
   margin: 40px 0 28px;
 }
@@ -118,17 +118,11 @@
   background: var(--thingy-xyz);
 }
 
-.thingy-source-band.is-links {
-  background: var(--thingy-navy);
-}
-
-.thingy-source-band.is-xyz .thingy-family-url,
-.thingy-source-band.is-links .thingy-family-url {
+.thingy-source-band.is-xyz .thingy-family-url {
   color: #fff;
 }
 
-.thingy-source-band.is-xyz .thingy-family-cover,
-.thingy-source-band.is-links .thingy-family-cover {
+.thingy-source-band.is-xyz .thingy-family-cover {
   font-size: 34px;
 }
 
