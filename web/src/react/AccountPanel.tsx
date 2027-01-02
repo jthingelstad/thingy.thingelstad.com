@@ -5,7 +5,6 @@ import { buildId } from '../shared/thingy-config.ts';
 import { hasSupportingAccess, savePreferredName } from '../shared/thingy-account.ts';
 import { errorMessage } from '../shared/thingy-errors.ts';
 import {
-  formatActiveSpan,
   formatCardIssued,
   formatChatModel,
   formatDailyQuota,
@@ -120,7 +119,6 @@ function ProfileModal({
       formatChatModel(accountOverview, supporting) ? ['AI model', formatChatModel(accountOverview, supporting)] : null,
       ['First seen', formatProfileDate(firstSeen) || 'Not recorded'],
       ['Last activity', formatProfileDate(lastActivity) || 'Not recorded'],
-      ['Active span', formatActiveSpan(firstSeen, lastActivity)],
       ['Thingy activity', formatProfileActivity(accountOverview, viewProfile)],
       formatDailyQuota(accountOverview) ? ["Today's usage", formatDailyQuota(accountOverview)] : null
     ] as Array<[string, string] | null>

@@ -299,7 +299,7 @@ export function createThingyAdapter(binding: ThingyThreadBinding): ChatModelAdap
           : readError instanceof Error
             ? readError
             : !state.text.trim()
-              ? new Error("Thingy came back without an answer. Ask again - that usually isn't a twice problem.")
+              ? new Error('Thingy came back without an answer. Ask him again.')
               : new Error('That answer was cut off on the way. Ask again to get all of it.');
         trackEvent(
           abortSignal.aborted ? 'librarian.answer_stop' : 'librarian.answer_error',

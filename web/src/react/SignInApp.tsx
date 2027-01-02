@@ -92,7 +92,7 @@ export function SignInApp({
           { action: 'complete_magic_link', login_token: loginToken, source: 'thingy' },
           {}
         );
-        if (!data.token) throw new Error(data.message || 'That sign-in link did not return a session.');
+        if (!data.token) throw new Error(data.message || "That link didn't sign you in. Ask for a new one.");
         scrubMagicTokenParams();
         finish(data, data.email, 'magic_link');
       } catch (error) {
@@ -125,7 +125,7 @@ export function SignInApp({
     sending.current = true;
     setBusy(true);
     setSecondary('');
-    setMessage(action === 'subscribe' ? 'Adding you to The Weekly Thing...' : 'Checking the subscriber list...');
+    setMessage(action === 'subscribe' ? 'Adding you to The Weekly Thing...' : 'Looking you up...');
     setMessageKind('pending');
     try {
       const data = await session.postJson(
@@ -221,7 +221,7 @@ export function SignInApp({
         { action: 'verify_code', email: session.normalizeEmail(email), code: digits, source: 'thingy' },
         {}
       );
-      if (!data.token) throw new Error(data.message || 'That code did not return a session.');
+      if (!data.token) throw new Error(data.message || "That code didn't work. Ask for a new one.");
       finish(data, data.email || email, 'code');
     } catch (error) {
       trackEvent('librarian.signin_error', 'code');
@@ -288,8 +288,8 @@ export function SignInApp({
               </h1>
               <p className="mt-1 text-[18px] leading-normal text-ink-soft md:text-[19px] md:leading-[1.55]">
                 {standalone
-                  ? 'Enter your email address and Thingy will email you a six-digit sign-in code. Weekly Thing readers can use Chat, and supporting members get the deeper features.'
-                  : 'Enter your email address and Thingy will send a private sign-in link. Weekly Thing readers can use Chat, and supporting members get the deeper features.'}
+                  ? "Enter your email and Thingy will send you a six-digit code. It's free for Weekly Thing readers. Supporting Members get Claude Opus and twice as many questions a day."
+                  : "Enter your email and Thingy will send you a code and a link. Use either one. It's free for Weekly Thing readers. Supporting Members get Claude Opus and twice as many questions a day."}
               </p>
             </div>
             <form className="thingy-signin-form flex flex-col gap-2" onSubmit={handleSubmit}>

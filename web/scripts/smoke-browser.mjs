@@ -623,7 +623,7 @@ async function checkChat(browser) {
   // stream minted, and Back returns to the clean new-chat URL.
   assert.match(page.url(), /\?conversation=conv-smoke/);
   assert.ok(!page.url().includes('ref='), 'the conversation permalink drops the inbound ref');
-  assert.match(await page.title(), /— Thingy$/);
+  assert.match(await page.title(), /- Thingy$/);
   await page.goBack();
   assert.ok(!page.url().includes('conversation='), 'Back returns to the new-chat URL');
   assert.equal(

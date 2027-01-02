@@ -29,7 +29,7 @@ function composeExplorePrompt(exploreParam: unknown, issueParam: unknown): { pro
   const issue = exploreIssueNumber(issueParam);
   if (issue) {
     return {
-      prompt: `Give me a guided look at Weekly Thing issue WT${issue} - what is in it, the standout links, and what elsewhere in the archive connects to it.`,
+      prompt: `What's in WT${issue}? Show me the best links, and anything else Jamie has written about the same things.`,
       sourceUrl: exploreSourceUrl(exploreParam) || `https://weekly.thingelstad.com/archive/${issue}/`
     };
   }

@@ -106,9 +106,7 @@ function LoadFailed({ onRetry }: { onRetry: () => void }) {
       <ThingyFace mood="oops" animated={false} className="w-[118px] sm:w-[136px]" size={136} />
       <div className="thingy-shared-header flex flex-col items-center gap-3.5">
         <h1 className={STATE_TITLE}>Couldn&rsquo;t load this conversation.</h1>
-        <p className={STATE_BODY}>
-          Something went wrong on the way to the archive &mdash; the link itself is probably fine.
-        </p>
+        <p className={STATE_BODY}>Something went wrong. The link is probably fine, so try again.</p>
       </div>
       <button
         type="button"
@@ -205,7 +203,7 @@ export function ShareApp({ token = '' }: { token?: string }) {
         const data = (await response.json()) as SharedConversationPayload;
         setPayload(data);
         setStatus('ready');
-        document.title = `${String(data.conversation?.title || 'Shared Conversation')} — Thingy`;
+        document.title = `${String(data.conversation?.title || 'Shared Conversation')} - Thingy`;
         trackEvent('librarian.share_view', signedIn ? 'signed_in' : 'signed_out');
       } catch {
         setStatus('error');
@@ -266,7 +264,7 @@ export function ShareApp({ token = '' }: { token?: string }) {
             </a>
           }
         >
-          <span>This is your shared conversation — this page is what visitors see.</span>
+          <span>You shared this. It&rsquo;s what everyone with the link sees.</span>
         </Ticket>
       ) : forkedId && signedIn ? (
         <Ticket
