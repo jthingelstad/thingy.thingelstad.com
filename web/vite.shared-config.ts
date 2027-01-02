@@ -18,7 +18,7 @@ if (!xyzSite) throw new Error('contracts/sites.json has no xyz site for the from
 
 export const SITE = {
   title: 'Thingy',
-  description: "Ask Thingy to find and synthesize writing from across Jamie Thingelstad's archive.",
+  description: 'Ask Thingy about anything Jamie Thingelstad has written.',
   url: 'https://thingy.thingelstad.com',
   tinylyticsId: env('TINYLYTICS_SITE_UID', 'u5bRAyyJvMXUrz6zbTz5'),
   networkLinks: [
