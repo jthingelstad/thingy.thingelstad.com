@@ -140,7 +140,7 @@ function ProfileModal({
       await session.postJson('/memory', { action: 'delete_profile' }, {});
       onProfileDeleted();
     } catch (error) {
-      setProfileError(errorMessage(error, 'Thingy could not delete this profile right now.'));
+      setProfileError(errorMessage(error, "Thingy couldn't delete your profile. Try again in a minute."));
     } finally {
       setBusyAction('');
     }
