@@ -285,6 +285,17 @@ test('the static pages advertise the Webmention endpoint', async () => {
 // under "Thingy reads them all".
 const NOT_READ_BY_THINGY = new Set(['links']);
 
+test('the About source cards are the sites Thingy reads, with ?ref=thingy-about', async () => {
+  const sites = loadSites(WEB_ROOT);
+  const out = pageDataPlugin(WEB_ROOT).transformIndexHtml(await source('about/index.html'));
+  const start = out.indexOf('<ul class="thingy-sources">');
+  const cards = out.slice(start, out.indexOf('</ul>', start));
+  const expected = stripSites(sites)
+    .filter((site) => site.id !== 'thingy' && !NOT_READ_BY_THINGY.has(site.id))
+    .map((site) => `${site.url}?ref=thingy-about`);
+  assert.deepEqual([...cards.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href).sort(), expected.sort());
+});
+
 test('the home family tiles list every sister site Thingy reads, with ?ref=thingy-family', async () => {
   const sites = loadSites(WEB_ROOT);
   const out = pageDataPlugin(WEB_ROOT).transformIndexHtml(await source('index.html'));
